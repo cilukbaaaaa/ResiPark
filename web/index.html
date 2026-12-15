@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResiPark (Parkirku) - Login Anggota 1</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <h1>ResiPark (Parkirku) — Sistem Parkir Apartemen</h1>
+        <div class="topbar-right">
+            <a href="/cari-slot.html" class="btn btn-success btn-sm">Cari Slot Real-Time (Publik)</a>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="card login-box">
+            <h2>Login Multi-Role</h2>
+            <p style="font-size: 14px; color: #4b5563;">
+                Masuk sebagai <strong>Admin</strong>, <strong>Petugas</strong>, atau <strong>Member</strong>.
+            </p>
+            <div id="loginAlert" class="alert hidden"></div>
+
+            <form id="loginForm">
+                <label for="username">Username</label>
+                <input type="text" id="username" placeholder="Masukkan username" required>
+
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Masukkan password" required>
+
+                <div style="margin-top: 14px;">
+                    <button type="submit" class="btn" style="width: 100%;">Masuk</button>
+                </div>
+            </form>
+
+            <hr style="margin: 18px 0; border: none; border-top: 1px solid #e5e7eb;">
+            <div style="font-size: 13px; color: #4b5563;">
+                <strong>Akun Demo (Klik untuk isi cepat):</strong>
+                <div class="actions-inline" style="margin-top: 8px;">
+                    <button type="button" class="btn btn-sm" onclick="isiDemo('raka','admin123')">Admin (raka)</button>
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="isiDemo('siti','petugas123')">Petugas (siti)</button>
+                    <button type="button" class="btn btn-sm btn-success" onclick="isiDemo('dina','member123')">Member (dina)</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function isiDemo(user, pass) {
+            document.getElementById('username').value = user;
+            document.getElementById('password').value = pass;
+        }
+
+        const existingToken = localStorage.getItem('resipark_token');
+        if (existingToken) {
+            fetch('/api/auth/me', { headers: { 'X-Auth-Token': existingToken } })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.sukses) {
+                        window.location.href = '/dashboard.html';
+                    }
+                })
+                .catch(() => {});
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const alertEl = document.getElementById('loginAlert');
+            alertEl.className = 'alert hidden';
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const resp = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const res = await resp.json();
+                if (!res.sukses) {
+                    alertEl.textContent = res.pesan;
+                    alertEl.className = 'alert alert-error';
+                    return;
+                }
+                localStorage.setItem('resipark_token', res.data.token);
+                window.location.href = '/dashboard.html';
+            } catch (err) {
+                alertEl.textContent = 'Gagal terhubung ke server: ' + err.message;
+                alertEl.className = 'alert alert-error';
+            }
+        });
+    </script>
+</body>
+</html>

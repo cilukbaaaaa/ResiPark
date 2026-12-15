@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Anggota 1 - ResiPark</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <h1>ResiPark (Parkirku) — Modul Anggota 1</h1>
+        <div class="topbar-right">
+            <span id="userBadge" style="font-size:14px;">Memuat user...</span>
+            <a href="/cari-slot.html" class="btn btn-success btn-sm">Cari Slot Publik</a>
+            <button type="button" class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <div id="globalAlert" class="alert hidden"></div>
+        <div id="dbStatusBanner" class="alert alert-info">Memeriksa status koneksi penyimpanan...</div>
+
+        <nav class="tabs">
+            <button type="button" class="tab-btn active" data-tab="tabDashboard" onclick="bukaTab('tabDashboard', this)">Dashboard Monitoring</button>
+            <button type="button" class="tab-btn" id="btnTabAreaSlot" data-tab="tabAreaSlot" onclick="bukaTab('tabAreaSlot', this)">Area &amp; Slot Parkir</button>
+            <button type="button" class="tab-btn" id="btnTabAkun" data-tab="tabAkun" onclick="bukaTab('tabAkun', this)">Manajemen Akun</button>
+            <button type="button" class="tab-btn" data-tab="tabProfil" onclick="bukaTab('tabProfil', this)">Profil &amp; Password</button>
+        </nav>
+
+        <!-- 1. TAB DASHBOARD MONITORING REAL-TIME -->
+        <section id="tabDashboard">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h2 style="margin:0;">Dashboard Monitoring Real-Time</h2>
+                <button type="button" class="btn btn-sm" onclick="muatDashboard()">Refresh Data</button>
+            </div>
+
+            <div class="grid-4">
+                <div class="stat-card">
+                    <div class="stat-label">Total Slot Parkir</div>
+                    <div class="stat-value" id="statTotalSlot">0</div>
+                </div>
+                <div class="stat-card tersedia">
+                    <div class="stat-label">Slot Tersedia</div>
+                    <div class="stat-value" id="statTersedia">0</div>
+                </div>
+                <div class="stat-card terisi">
+                    <div class="stat-label">Slot Terisi</div>
+                    <div class="stat-value" id="statTerisi">0</div>
+                </div>
+                <div class="stat-card maintenance">
+                    <div class="stat-label">Slot Maintenance</div>
+                    <div class="stat-value" id="statMaintenance">0</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Grafik Okupansi Motor vs Mobil</h3>
+                    <div style="margin-bottom: 14px;">
+                        <div style="display:flex; justify-content:space-between;">
+                            <strong>Motor</strong>
+                            <span id="labelMotor">0 / 0 terisi (0%)</span>
+                        </div>
+                        <div class="bar-wrap"><div id="barMotor" class="bar-fill bar-motor" style="width:0%"></div></div>
+                        <small id="detailMotor" style="color:#6b7280;"></small>
+                    </div>
+                    <div>
+                        <div style="display:flex; justify-content:space-between;">
+                            <strong>Mobil</strong>
+                            <span id="labelMobil">0 / 0 terisi (0%)</span>
+                        </div>
+                        <div class="bar-wrap"><div id="barMobil" class="bar-fill bar-mobil" style="width:0%"></div></div>
+                        <small id="detailMobil" style="color:#6b7280;"></small>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Ringkasan Pendapatan Hari Ini</h3>
+                    <div class="stat-card pendapatan" style="margin-top:8px;">
+                        <div class="stat-label">Total Pendapatan Hari Ini</div>
+                        <div class="stat-value" id="statPendapatan">Rp0</div>
+                    </div>
+                    <p style="margin-bottom:0; font-size:14px; color:#4b5563;">
+                        Transaksi Selesai Hari Ini: <strong id="statTxSelesai">0</strong> |
+                        Kendaraan Aktif di Dalam: <strong id="statTxAktif">0</strong>
+                    </p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Daftar Transaksi Aktif (Kendaraan Sedang Parkir)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Kode Tiket</th>
+                            <th>Plat Nomor</th>
+                            <th>Jenis</th>
+                            <th>Slot</th>
+                            <th>Waktu Masuk</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelTxAktif">
+                        <tr><td colspan="6">Memuat...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 2. TAB MANAJEMEN AREA & SLOT PARKIR -->
+        <section id="tabAreaSlot" class="hidden">
+            <div class="grid-2" id="panelFormAreaSlot">
+                <!-- Form CRUD Area -->
+                <div class="card" id="cardFormArea">
+                    <h3 id="judulFormArea">Tambah Area Parkir (PARKING_AREA)</h3>
+                    <form id="formArea">
+                        <input type="hidden" id="areaId">
+                        <div class="form-row">
+                            <div>
+                                <label for="areaKode">Kode Area</label>
+                                <input type="text" id="areaKode" placeholder="Contoh: B1-MTR" required>
+                            </div>
+                            <div>
+                                <label for="areaNama">Nama Area</label>
+                                <input type="text" id="areaNama" placeholder="Basement 1 - Zona Motor" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div>
+                                <label for="areaLantai">Lantai</label>
+                                <input type="text" id="areaLantai" placeholder="Basement 1" required>
+                            </div>
+                            <div>
+                                <label for="areaZona">Zona</label>
+                                <input type="text" id="areaZona" placeholder="Zona M" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div>
+                                <label for="areaJenis">Jenis Kendaraan</label>
+                                <select id="areaJenis">
+                                    <option value="MOTOR">MOTOR</option>
+                                    <option value="MOBIL">MOBIL</option>
+                                    <option value="CAMPURAN">CAMPURAN</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="areaKapasitas">Kapasitas</label>
+                                <input type="number" id="areaKapasitas" min="1" value="10" required>
+                            </div>
+                        </div>
+                        <label for="areaKeterangan">Keterangan</label>
+                        <input type="text" id="areaKeterangan" placeholder="Keterangan area">
+                        <div class="actions-inline" style="margin-top:12px;">
+                            <button type="submit" class="btn">Simpan Area</button>
+                            <button type="button" class="btn btn-secondary" onclick="resetFormArea()">Batal / Reset</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Form CRUD Slot -->
+                <div class="card" id="cardFormSlot">
+                    <h3 id="judulFormSlot">Tambah Slot Parkir (SLOT_PARKIR)</h3>
+                    <form id="formSlot">
+                        <input type="hidden" id="slotId">
+                        <div class="form-row">
+                            <div>
+                                <label for="slotAreaId">Area Parkir</label>
+                                <select id="slotAreaId" required></select>
+                            </div>
+                            <div>
+                                <label for="slotKode">Kode Slot</label>
+                                <input type="text" id="slotKode" placeholder="Contoh: C-21" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div>
+                                <label for="slotJenis">Jenis Kendaraan</label>
+                                <select id="slotJenis">
+                                    <option value="MOTOR">MOTOR</option>
+                                    <option value="MOBIL">MOBIL</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="slotStatus">Status Slot</label>
+                                <select id="slotStatus">
+                                    <option value="TERSEDIA">TERSEDIA</option>
+                                    <option value="TERISI">TERISI</option>
+                                    <option value="MAINTENANCE">MAINTENANCE</option>
+                                </select>
+                            </div>
+                        </div>
+                        <label for="slotCatatan">Catatan (opsional, mis. lampu diperbaiki)</label>
+                        <input type="text" id="slotCatatan" placeholder="-">
+                        <div class="actions-inline" style="margin-top:12px;">
+                            <button type="submit" class="btn">Simpan Slot</button>
+                            <button type="button" class="btn btn-secondary" onclick="resetFormSlot()">Batal / Reset</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Daftar Area Parkir</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Kode</th>
+                            <th>Nama Area</th>
+                            <th>Lantai / Zona</th>
+                            <th>Jenis</th>
+                            <th>Kapasitas</th>
+                            <th>Ringkasan Slot</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelArea"></tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h3>Daftar Slot Parkir &amp; Ubah Status Cepat</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Kode Slot</th>
+                            <th>Area</th>
+                            <th>Jenis</th>
+                            <th>Status</th>
+                            <th>Catatan</th>
+                            <th>Aksi Status / CRUD</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelSlot"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 3. TAB MANAJEMEN AKUN (KHUSUS ADMIN) -->
+        <section id="tabAkun" class="hidden">
+            <div class="card">
+                <h3 id="judulFormUser">Tambah Akun Pengguna / Petugas</h3>
+                <form id="formUser">
+                    <input type="hidden" id="userId">
+                    <div class="form-row">
+                        <div>
+                            <label for="userUsername">Username</label>
+                            <input type="text" id="userUsername" required>
+                        </div>
+                        <div>
+                            <label for="userPassword">Password <small>(kosongkan saat edit jika tidak diubah)</small></label>
+                            <input type="password" id="userPassword">
+                        </div>
+                        <div>
+                            <label for="userNama">Nama Lengkap</label>
+                            <input type="text" id="userNama" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div>
+                            <label for="userRole">Role</label>
+                            <select id="userRole">
+                                <option value="ADMIN">ADMIN</option>
+                                <option value="PETUGAS">PETUGAS</option>
+                                <option value="MEMBER">MEMBER</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="userHp">No. HP</label>
+                            <input type="text" id="userHp" placeholder="0812...">
+                        </div>
+                        <div>
+                            <label for="userInfo">Info Khusus (Jabatan / Shift / Unit)</label>
+                            <input type="text" id="userInfo" placeholder="Contoh: Shift Malam / Unit B-1204">
+                        </div>
+                        <div>
+                            <label for="userAktif">Status Akun</label>
+                            <select id="userAktif">
+                                <option value="true">Aktif</option>
+                                <option value="false">Nonaktif</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="actions-inline" style="margin-top:12px;">
+                        <button type="submit" class="btn">Simpan Akun</button>
+                        <button type="button" class="btn btn-secondary" onclick="resetFormUser()">Batal / Reset</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <h3>Daftar Akun Pengguna</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Username</th>
+                            <th>Nama Lengkap</th>
+                            <th>Role</th>
+                            <th>No. HP</th>
+                            <th>Info Khusus</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelUsers"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 4. TAB PROFIL & UBAH PASSWORD -->
+        <section id="tabProfil" class="hidden">
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Ubah Profil Saya</h3>
+                    <form id="formProfil">
+                        <label for="profilUsername">Username</label>
+                        <input type="text" id="profilUsername" disabled>
+
+                        <label for="profilRole">Role</label>
+                        <input type="text" id="profilRole" disabled>
+
+                        <label for="profilNama">Nama Lengkap</label>
+                        <input type="text" id="profilNama" required>
+
+                        <label for="profilHp">No. HP</label>
+                        <input type="text" id="profilHp">
+
+                        <label for="profilInfo">Info Khusus (Jabatan / Shift / Unit)</label>
+                        <input type="text" id="profilInfo">
+
+                        <div style="margin-top:12px;">
+                            <button type="submit" class="btn">Simpan Profil</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3>Ubah Password</h3>
+                    <form id="formPassword">
+                        <label for="passLama">Password Lama</label>
+                        <input type="password" id="passLama" required>
+
+                        <label for="passBaru">Password Baru (min. 4 karakter)</label>
+                        <input type="password" id="passBaru" required>
+
+                        <div style="margin-top:12px;">
+                            <button type="submit" class="btn btn-warning">Ubah Password</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/app.js"></script>
+</body>
+</html>

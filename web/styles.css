@@ -1,0 +1,275 @@
+* {
+    box-sizing: border-box;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+
+body {
+    margin: 0;
+    background: #f4f6f9;
+    color: #1f2937;
+    line-height: 1.5;
+}
+
+a {
+    color: #1d4ed8;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+.topbar {
+    background: #1e293b;
+    color: #ffffff;
+    padding: 12px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.topbar h1 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.container {
+    max-width: 1120px;
+    margin: 20px auto;
+    padding: 0 16px;
+}
+
+.card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+.card h2, .card h3 {
+    margin-top: 0;
+}
+
+.login-box {
+    max-width: 440px;
+    margin: 48px auto;
+}
+
+.grid-4 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+}
+
+.stat-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-left: 4px solid #3b82f6;
+    border-radius: 8px;
+    padding: 14px;
+}
+
+.stat-card.tersedia { border-left-color: #16a34a; }
+.stat-card.terisi { border-left-color: #dc2626; }
+.stat-card.maintenance { border-left-color: #d97706; }
+.stat-card.pendapatan { border-left-color: #0284c7; }
+
+.stat-label {
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.stat-value {
+    font-size: 26px;
+    font-weight: 700;
+    margin-top: 4px;
+}
+
+.tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.tab-btn {
+    padding: 8px 14px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    color: #334155;
+}
+
+.tab-btn.active {
+    background: #1d4ed8;
+    color: #ffffff;
+    border-color: #1d4ed8;
+}
+
+.hidden {
+    display: none !important;
+}
+
+label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    margin-top: 10px;
+}
+
+input, select, textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 14px;
+    background: #ffffff;
+}
+
+.btn {
+    display: inline-block;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    background: #1d4ed8;
+    color: #ffffff;
+}
+
+.btn:hover { opacity: 0.92; }
+.btn-secondary { background: #475569; color: #ffffff; }
+.btn-success { background: #16a34a; color: #ffffff; }
+.btn-warning { background: #d97706; color: #ffffff; }
+.btn-danger { background: #dc2626; color: #ffffff; }
+.btn-sm { padding: 4px 9px; font-size: 12px; }
+
+.alert {
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+    font-size: 14px;
+}
+
+.alert-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+.alert-info { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+th {
+    background: #f8fafc;
+    font-weight: 600;
+}
+
+.badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.badge-TERSEDIA { background: #dcfce7; color: #166534; }
+.badge-TERISI { background: #fee2e2; color: #991b1b; }
+.badge-MAINTENANCE { background: #fef3c7; color: #92400e; }
+.badge-ADMIN { background: #dbeafe; color: #1e40af; }
+.badge-PETUGAS { background: #e0e7ff; color: #3730a3; }
+.badge-MEMBER { background: #dcfce7; color: #166534; }
+
+.slot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.slot-box {
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+    border: 2px solid #cbd5e1;
+    font-size: 13px;
+}
+
+.slot-box.TERSEDIA {
+    background: #f0fdf4;
+    border-color: #16a34a;
+    color: #14532d;
+}
+
+.slot-box.TERISI {
+    background: #fef2f2;
+    border-color: #dc2626;
+    color: #7f1d1d;
+}
+
+.slot-box.MAINTENANCE {
+    background: #fffbeb;
+    border-color: #d97706;
+    color: #78350f;
+}
+
+.slot-code {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.bar-wrap {
+    background: #e5e7eb;
+    border-radius: 999px;
+    height: 18px;
+    overflow: hidden;
+    margin: 6px 0;
+}
+
+.bar-fill {
+    height: 100%;
+    transition: width 0.3s ease;
+}
+
+.bar-motor { background: #2563eb; }
+.bar-mobil { background: #059669; }
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+.actions-inline {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}

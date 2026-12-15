@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cari Slot Real-Time - ResiPark</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <h1>Cari Slot Real-Time — Ketersediaan per Lantai / Zona</h1>
+        <div class="topbar-right">
+            <a href="/dashboard.html" class="btn btn-secondary btn-sm">Dashboard</a>
+            <a href="/index.html" class="btn btn-sm">Login</a>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div>
+                    <h2 style="margin-bottom:4px;">Peta Ketersediaan Slot Parkir</h2>
+                    <small id="lastSync" style="color:#6b7280;">Memuat data real-time...</small>
+                </div>
+                <button type="button" class="btn btn-sm" onclick="muatCariSlot()">Refresh Sekarang</button>
+            </div>
+
+            <div class="form-row" style="margin-top: 12px;">
+                <div>
+                    <label for="filterArea">Filter Area / Lantai</label>
+                    <select id="filterArea">
+                        <option value="0">Semua Area</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filterJenis">Jenis Kendaraan</label>
+                    <select id="filterJenis">
+                        <option value="">Semua Jenis</option>
+                        <option value="MOTOR">Motor</option>
+                        <option value="MOBIL">Mobil</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filterStatus">Status Slot</label>
+                    <select id="filterStatus">
+                        <option value="">Semua Status</option>
+                        <option value="TERSEDIA">Tersedia</option>
+                        <option value="TERISI">Terisi</option>
+                        <option value="MAINTENANCE">Maintenance</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="filterKeyword">Cari Kode Slot / Zona</label>
+                    <input type="text" id="filterKeyword" placeholder="Contoh: C-05, Basement 2">
+                </div>
+            </div>
+        </div>
+
+        <div id="areaVisualContainer"></div>
+    </main>
+
+    <script>
+        let areaOptionsLoaded = false;
+
+        async function muatCariSlot() {
+            const idArea = document.getElementById('filterArea').value;
+            const jenis = document.getElementById('filterJenis').value;
+            const status = document.getElementById('filterStatus').value;
+            const q = document.getElementById('filterKeyword').value;
+
+            const params = new URLSearchParams({ idArea, jenis, status, q });
+            const resp = await fetch('/api/public/slots?' + params.toString());
+            const res = await resp.json();
+            if (!res.sukses) return;
+
+            const areas = res.data;
+            if (!areaOptionsLoaded && areas.length > 0 && idArea === '0') {
+                const select = document.getElementById('filterArea');
+                areas.forEach(a => {
+                    const opt = document.createElement('option');
+                    opt.value = a.idArea;
+                    opt.textContent = a.lantai + ' - ' + a.namaArea;
+                    select.appendChild(opt);
+                });
+                areaOptionsLoaded = true;
+            }
+
+            const container = document.getElementById('areaVisualContainer');
+            container.innerHTML = '';
+
+            if (areas.length === 0) {
+                container.innerHTML = '<div class="card">Tidak ada area atau slot yang cocok dengan filter.</div>';
+            } else {
+                areas.forEach(area => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+
+                    let slotsHtml = '';
+                    if (area.daftarSlot.length === 0) {
+                        slotsHtml = '<p style="color:#6b7280;">Tidak ada slot yang sesuai filter pada area ini.</p>';
+                    } else {
+                        slotsHtml = '<div class="slot-grid">' + area.daftarSlot.map(s => `
+                            <div class="slot-box ${s.status}" title="Catatan: ${escapeHtml(s.catatan)}">
+                                <div class="slot-code">${escapeHtml(s.kodeSlot)}</div>
+                                <div>${escapeHtml(s.jenisKendaraan)}</div>
+                                <div><strong>${escapeHtml(s.status)}</strong></div>
+                            </div>
+                        `).join('') + '</div>';
+                    }
+
+                    card.innerHTML = `
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <div>
+                                <h3 style="margin:0;">${escapeHtml(area.namaArea)} (${escapeHtml(area.kodeArea)})</h3>
+                                <small style="color:#4b5563;">${escapeHtml(area.lantai)} | ${escapeHtml(area.zona)} | Khusus: ${escapeHtml(area.jenisKendaraan)}</small>
+                            </div>
+                            <div class="actions-inline">
+                                <span class="badge badge-TERSEDIA">Tersedia: ${area.tersedia}</span>
+                                <span class="badge badge-TERISI">Terisi: ${area.terisi}</span>
+                                <span class="badge badge-MAINTENANCE">Maintenance: ${area.maintenance}</span>
+                            </div>
+                        </div>
+                        ${slotsHtml}
+                    `;
+                    container.appendChild(card);
+                });
+            }
+
+            document.getElementById('lastSync').textContent =
+                'Auto-refresh real-time aktif • Terakhir diperbarui: ' + new Date().toLocaleTimeString('id-ID');
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        ['filterArea', 'filterJenis', 'filterStatus'].forEach(id => {
+            document.getElementById(id).addEventListener('change', muatCariSlot);
+        });
+        document.getElementById('filterKeyword').addEventListener('input', muatCariSlot);
+
+        muatCariSlot();
+        setInterval(muatCariSlot, 5000);
+    </script>
+</body>
+</html>

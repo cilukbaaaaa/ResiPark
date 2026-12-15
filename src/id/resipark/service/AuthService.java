@@ -1,0 +1,383 @@
+package id.resipark.service;
+
+import id.resipark.config.KoneksiDatabase;
+import id.resipark.exception.AuthException;
+import id.resipark.exception.DataNotFoundException;
+import id.resipark.exception.DuplicateDataException;
+import id.resipark.exception.ValidationException;
+import id.resipark.interfaces.OperasiCrud;
+import id.resipark.model.Admin;
+import id.resipark.model.Member;
+import id.resipark.model.Pengguna;
+import id.resipark.model.Petugas;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Service untuk Autentikasi Multi-Role (Admin, Petugas, Member),
+ * Manajemen Akun Petugas/Pengguna, serta Ubah Profil & Password.
+ *
+ * Menerapkan:
+ * - Modul 2: ArrayList<Pengguna> & percabangan switch role
+ * - Modul 4: Asosiasi dengan Pengguna dan KoneksiDatabase
+ * - Modul 5: Pewarisan/Polymorphism (Admin, Petugas, Member) & Custom Exception
+ * - Modul 7: Implementasi interface OperasiCrud<Pengguna>
+ * - Modul 8: JDBC PreparedStatement & ResultSet (atau fallback ArrayList jika DB offline)
+ */
+public class AuthService implements OperasiCrud<Pengguna> {
+    private final KoneksiDatabase koneksi;
+    private final ArrayList<Pengguna> daftarPenggunaMemori;
+    private final Map<String, Integer> sesiAktif; // token -> idPengguna
+    private int autoIdMemori = 1;
+
+    public AuthService(KoneksiDatabase koneksi) {
+        this.koneksi = koneksi;
+        this.daftarPenggunaMemori = new ArrayList<>();
+        this.sesiAktif = new ConcurrentHashMap<>();
+        if (!koneksi.isModeDatabase()) {
+            inisialisasiDataAwalMemori();
+        }
+    }
+
+    private void inisialisasiDataAwalMemori() {
+        daftarPenggunaMemori.add(new Admin(autoIdMemori++, "raka", "admin123", "Raka Pratama", "081200000001", true, "Kepala Pengelola Parkir"));
+        daftarPenggunaMemori.add(new Petugas(autoIdMemori++, "siti", "petugas123", "Siti Rahmawati", "081200000002", true, "Shift Pagi (07:00-15:00)"));
+        daftarPenggunaMemori.add(new Member(autoIdMemori++, "dina", "member123", "Dina Kusuma", "081200000003", true, "Unit A-0802"));
+    }
+
+    /**
+     * Factory helper untuk membentuk objek subclass Admin/Petugas/Member sesuai role.
+     */
+    public static Pengguna buatObjekPengguna(int id, String username, String password, String namaLengkap,
+                                             String role, String noHp, boolean aktif, String infoKhusus)
+            throws ValidationException {
+        if (role == null) {
+            throw new ValidationException("Role tidak boleh kosong.");
+        }
+        String r = role.trim().toUpperCase();
+        switch (r) {
+            case Admin.ROLE_ADMIN:
+                return new Admin(id, username, password, namaLengkap, noHp, aktif, infoKhusus);
+            case Petugas.ROLE_PETUGAS:
+                return new Petugas(id, username, password, namaLengkap, noHp, aktif, infoKhusus);
+            case Member.ROLE_MEMBER:
+                return new Member(id, username, password, namaLengkap, noHp, aktif, infoKhusus);
+            default:
+                throw new ValidationException("Role tidak valid. Pilih ADMIN, PETUGAS, atau MEMBER.");
+        }
+    }
+
+    public synchronized String login(String username, String password) throws ValidationException, AuthException {
+        if (username == null || username.isBlank() || password == null || password.isBlank()) {
+            throw new ValidationException("Username dan password wajib diisi.");
+        }
+        Pengguna user = cariByUsername(username.trim());
+        if (user == null || !user.verifikasiPassword(password)) {
+            throw new AuthException("Username atau password salah.");
+        }
+        if (!user.isAktif()) {
+            throw new AuthException("Akun ini sedang dinonaktifkan oleh Admin.");
+        }
+        String token = UUID.randomUUID().toString();
+        sesiAktif.put(token, user.getIdPengguna());
+        return token;
+    }
+
+    public void logout(String token) {
+        if (token != null) {
+            sesiAktif.remove(token);
+        }
+    }
+
+    public Pengguna getPenggunaDariToken(String token) throws AuthException {
+        if (token == null || token.isBlank()) {
+            throw new AuthException("Sesi login tidak ditemukan. Silakan login terlebih dahulu.");
+        }
+        Integer idPengguna = sesiAktif.get(token);
+        if (idPengguna == null) {
+            throw new AuthException("Sesi login sudah berakhir atau tidak valid.");
+        }
+        try {
+            Pengguna p = cariById(idPengguna);
+            if (!p.isAktif()) {
+                sesiAktif.remove(token);
+                throw new AuthException("Akun Anda telah dinonaktifkan.");
+            }
+            return p;
+        } catch (DataNotFoundException e) {
+            sesiAktif.remove(token);
+            throw new AuthException("Akun tidak ditemukan.");
+        }
+    }
+
+    private Pengguna cariByUsername(String username) {
+        if (koneksi.isModeDatabase()) {
+            String kueri = "SELECT id_pengguna, username, password, nama_lengkap, role, no_hp, info_khusus, aktif "
+                    + "FROM pengguna WHERE LOWER(username) = LOWER(?)";
+            try (Connection conn = koneksi.getConnection();
+                 PreparedStatement ps = conn.prepareStatement(kueri)) {
+                ps.setString(1, username);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        return mapResultSetKePengguna(rs);
+                    }
+                }
+            } catch (SQLException | ValidationException ex) {
+                System.err.println("Eksepsi akses data login: " + ex.getMessage());
+            }
+            return null;
+        }
+
+        for (Pengguna p : daftarPenggunaMemori) {
+            if (p.getUsername().equalsIgnoreCase(username)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public synchronized ArrayList<Pengguna> ambilSemua() {
+        if (koneksi.isModeDatabase()) {
+            ArrayList<Pengguna> hasil = new ArrayList<>();
+            String kueri = "SELECT id_pengguna, username, password, nama_lengkap, role, no_hp, info_khusus, aktif "
+                    + "FROM pengguna ORDER BY id_pengguna ASC";
+            try (Connection conn = koneksi.getConnection();
+                 PreparedStatement ps = conn.prepareStatement(kueri);
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    hasil.add(mapResultSetKePengguna(rs));
+                }
+            } catch (SQLException | ValidationException ex) {
+                System.err.println("Eksepsi ambilSemua pengguna: " + ex.getMessage());
+            }
+            return hasil;
+        }
+        return new ArrayList<>(daftarPenggunaMemori);
+    }
+
+    @Override
+    public synchronized Pengguna cariById(int id) throws DataNotFoundException {
+        if (koneksi.isModeDatabase()) {
+            String kueri = "SELECT id_pengguna, username, password, nama_lengkap, role, no_hp, info_khusus, aktif "
+                    + "FROM pengguna WHERE id_pengguna = ?";
+            try (Connection conn = koneksi.getConnection();
+                 PreparedStatement ps = conn.prepareStatement(kueri)) {
+                ps.setInt(1, id);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        return mapResultSetKePengguna(rs);
+                    }
+                }
+            } catch (SQLException | ValidationException ex) {
+                System.err.println("Eksepsi cariById pengguna: " + ex.getMessage());
+            }
+            throw new DataNotFoundException("Pengguna dengan ID " + id + " tidak ditemukan.");
+        }
+
+        for (Pengguna p : daftarPenggunaMemori) {
+            if (p.getIdPengguna() == id) {
+                return p;
+            }
+        }
+        throw new DataNotFoundException("Pengguna dengan ID " + id + " tidak ditemukan.");
+    }
+
+    @Override
+    public synchronized Pengguna tambah(Pengguna data) throws ValidationException, DuplicateDataException {
+        validasiPenggunaBaru(data);
+        if (cariByUsername(data.getUsername().trim()) != null) {
+            throw new DuplicateDataException("Username '" + data.getUsername() + "' sudah terdaftar.");
+        }
+
+        if (koneksi.isModeDatabase()) {
+            String kueriInsert = "INSERT INTO pengguna (username, password, nama_lengkap, role, no_hp, info_khusus, aktif) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+            try (Connection conn = koneksi.getConnection();
+                 PreparedStatement ps = conn.prepareStatement(kueriInsert, Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, data.getUsername().trim());
+                ps.setString(2, data.getPassword());
+                ps.setString(3, data.getNamaLengkap().trim());
+                ps.setString(4, data.getRole());
+                ps.setString(5, data.getNoHp().trim());
+                ps.setString(6, data.getInfoKhusus().trim());
+                ps.setInt(7, data.isAktif() ? 1 : 0);
+                ps.executeUpdate();
+                try (ResultSet keys = ps.getGeneratedKeys()) {
+                    if (keys.next()) {
+                        data.setIdPengguna(keys.getInt(1));
+                    }
+                }
+                return data;
+            } catch (SQLException ex) {
+                throw new ValidationException("Gagal menyimpan pengguna ke database: " + ex.getMessage());
+            }
+        }
+
+        data.setIdPengguna(autoIdMemori++);
+        daftarPenggunaMemori.add(data);
+        return data;
+    }
+
+    @Override
+    public synchronized Pengguna ubah(int id, Pengguna data)
+            throws DataNotFoundException, ValidationException, DuplicateDataException {
+        Pengguna existing = cariById(id);
+        if (data.getNamaLengkap() == null || data.getNamaLengkap().isBlank()) {
+            throw new ValidationException("Nama lengkap wajib diisi.");
+        }
+        if (data.getUsername() == null || data.getUsername().isBlank()) {
+            throw new ValidationException("Username wajib diisi.");
+        }
+
+        Pengguna cekDuplikat = cariByUsername(data.getUsername().trim());
+        if (cekDuplikat != null && cekDuplikat.getIdPengguna() != id) {
+            throw new DuplicateDataException("Username '" + data.getUsername() + "' sudah digunakan akun lain.");
+        }
+
+        String passwordBaru = (data.getPassword() != null && !data.getPassword().isBlank())
+                ? data.getPassword().trim()
+                : existing.getPassword();
+        if (passwordBaru.length() < 4) {
+            throw new ValidationException("Password minimal 4 karakter.");
+        }
+
+        Pengguna updated = buatObjekPengguna(
+                id,
+                data.getUsername().trim(),
+                passwordBaru,
+                data.getNamaLengkap().trim(),
+                data.getRole(),
+                (data.getNoHp() == null || data.getNoHp().isBlank()) ? "-" : data.getNoHp().trim(),
+                data.isAktif(),
+                data.getInfoKhusus()
+        );
+
+        if (koneksi.isModeDatabase()) {
+            String kueriUpdate = "UPDATE pengguna SET username = ?, password = ?, nama_lengkap = ?, "
+                    + "role = ?, no_hp = ?, info_khusus = ?, aktif = ? WHERE id_pengguna = ?";
+            try (Connection conn = koneksi.getConnection();
+                 PreparedStatement ps = conn.prepareStatement(kueriUpdate)) {
+                ps.setString(1, updated.getUsername());
+                ps.setString(2, updated.getPassword());
+                ps.setString(3, updated.getNamaLengkap());
+                ps.setString(4, updated.getRole());
+                ps.setString(5, updated.getNoHp());
+                ps.setString(6, updated.getInfoKhusus());
+                ps.setInt(7, updated.isAktif() ? 1 : 0);
+                ps.setInt(8, id);
+                ps.executeUpdate();
+                return updated;
+            } catch (SQLException ex) {
+                throw new ValidationException("Gagal memperbarui pengguna di database: " + ex.getMessage());
+            }
+        }
+
+        for (int i = 0; i < daftarPenggunaMemori.size(); i++) {
+            if (daftarPenggunaMemori.get(i).getIdPengguna() == id) {
+                daftarPenggunaMemori.set(i, updated);
+                break;
+            }
+        }
+        return updated;
+    }
+
+    @Override
+    public synchronized void hapus(int id) throws DataNotFoundException, ValidationException {
+        cariById(id);
+        if (koneksi.isModeDatabase()) {
+            String kueriDelete = "DELETE FROM pengguna WHERE id_pengguna = ?";
+            try (Connection conn = koneksi.getConnection();
+                 PreparedStatement ps = conn.prepareStatement(kueriDelete)) {
+                ps.setInt(1, id);
+                ps.executeUpdate();
+            } catch (SQLException ex) {
+                throw new ValidationException("Gagal menghapus pengguna: " + ex.getMessage());
+            }
+        } else {
+            daftarPenggunaMemori.removeIf(p -> p.getIdPengguna() == id);
+        }
+        sesiAktif.entrySet().removeIf(entry -> entry.getValue() == id);
+    }
+
+    public synchronized Pengguna ubahProfil(int idPengguna, String namaLengkap, String noHp, String infoKhusus)
+            throws DataNotFoundException, ValidationException {
+        if (namaLengkap == null || namaLengkap.isBlank()) {
+            throw new ValidationException("Nama lengkap wajib diisi.");
+        }
+        Pengguna existing = cariById(idPengguna);
+        existing.setNamaLengkap(namaLengkap.trim());
+        existing.setNoHp((noHp == null || noHp.isBlank()) ? "-" : noHp.trim());
+        if (infoKhusus != null && !infoKhusus.isBlank()) {
+            existing.setInfoKhusus(infoKhusus.trim());
+        }
+
+        if (koneksi.isModeDatabase()) {
+            String kueri = "UPDATE pengguna SET nama_lengkap = ?, no_hp = ?, info_khusus = ? WHERE id_pengguna = ?";
+            try (Connection conn = koneksi.getConnection();
+                 PreparedStatement ps = conn.prepareStatement(kueri)) {
+                ps.setString(1, existing.getNamaLengkap());
+                ps.setString(2, existing.getNoHp());
+                ps.setString(3, existing.getInfoKhusus());
+                ps.setInt(4, idPengguna);
+                ps.executeUpdate();
+            } catch (SQLException ex) {
+                throw new ValidationException("Gagal memperbarui profil: " + ex.getMessage());
+            }
+        }
+        return existing;
+    }
+
+    public synchronized void ubahPassword(int idPengguna, String passwordLama, String passwordBaru)
+            throws DataNotFoundException, ValidationException {
+        Pengguna existing = cariById(idPengguna);
+        existing.gantiPassword(passwordLama, passwordBaru);
+
+        if (koneksi.isModeDatabase()) {
+            String kueri = "UPDATE pengguna SET password = ? WHERE id_pengguna = ?";
+            try (Connection conn = koneksi.getConnection();
+                 PreparedStatement ps = conn.prepareStatement(kueri)) {
+                ps.setString(1, existing.getPassword());
+                ps.setInt(2, idPengguna);
+                ps.executeUpdate();
+            } catch (SQLException ex) {
+                throw new ValidationException("Gagal mengubah password di database: " + ex.getMessage());
+            }
+        }
+    }
+
+    private void validasiPenggunaBaru(Pengguna data) throws ValidationException {
+        if (data == null) {
+            throw new ValidationException("Data pengguna tidak boleh kosong.");
+        }
+        if (data.getUsername() == null || data.getUsername().isBlank()) {
+            throw new ValidationException("Username wajib diisi.");
+        }
+        if (data.getNamaLengkap() == null || data.getNamaLengkap().isBlank()) {
+            throw new ValidationException("Nama lengkap wajib diisi.");
+        }
+        if (data.getPassword() == null || data.getPassword().trim().length() < 4) {
+            throw new ValidationException("Password minimal 4 karakter.");
+        }
+    }
+
+    private Pengguna mapResultSetKePengguna(ResultSet rs) throws SQLException, ValidationException {
+        return buatObjekPengguna(
+                rs.getInt("id_pengguna"),
+                rs.getString("username"),
+                rs.getString("password"),
+                rs.getString("nama_lengkap"),
+                rs.getString("role"),
+                rs.getString("no_hp"),
+                rs.getInt("aktif") == 1,
+                rs.getString("info_khusus")
+        );
+    }
+}

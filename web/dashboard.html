@@ -8,9 +8,10 @@
 </head>
 <body>
     <header class="topbar">
-        <h1>ResiPark (Parkirku) — Modul Anggota 1</h1>
+        <h1>ResiPark (Parkirku) — Sistem Parkir Apartemen</h1>
         <div class="topbar-right">
             <span id="userBadge" style="font-size:14px;">Memuat user...</span>
+            <a href="/riwayat-member.html" class="btn btn-info btn-sm">Riwayat Member</a>
             <a href="/cari-slot.html" class="btn btn-success btn-sm">Cari Slot Publik</a>
             <button type="button" class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
         </div>
@@ -23,6 +24,10 @@
         <nav class="tabs">
             <button type="button" class="tab-btn active" data-tab="tabDashboard" onclick="bukaTab('tabDashboard', this)">Dashboard Monitoring</button>
             <button type="button" class="tab-btn" id="btnTabAreaSlot" data-tab="tabAreaSlot" onclick="bukaTab('tabAreaSlot', this)">Area &amp; Slot Parkir</button>
+            <button type="button" class="tab-btn" id="btnTabMember" data-tab="tabMember" onclick="bukaTab('tabMember', this)">Member &amp; Kartu</button>
+            <button type="button" class="tab-btn" id="btnTabSaldoMutasi" data-tab="tabSaldoMutasi" onclick="bukaTab('tabSaldoMutasi', this)">Saldo &amp; Riwayat Member</button>
+            <button type="button" class="tab-btn" id="btnTabLaporan" data-tab="tabLaporan" onclick="bukaTab('tabLaporan', this)">Laporan Pendapatan</button>
+            <button type="button" class="tab-btn" id="btnTabMemberSaya" data-tab="tabMemberSaya" onclick="bukaTab('tabMemberSaya', this)">Kartu &amp; Riwayat Saya</button>
             <button type="button" class="tab-btn" id="btnTabAkun" data-tab="tabAkun" onclick="bukaTab('tabAkun', this)">Manajemen Akun</button>
             <button type="button" class="tab-btn" data-tab="tabProfil" onclick="bukaTab('tabProfil', this)">Profil &amp; Password</button>
         </nav>
@@ -238,8 +243,39 @@
 
         <!-- 3. TAB MANAJEMEN AKUN (KHUSUS ADMIN) -->
         <section id="tabAkun" class="hidden">
+            <!-- Panel Persetujuan Pendaftaran Petugas -->
+            <div class="card" id="cardPendingPetugas">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                    <h3 style="margin:0;">Persetujuan Pendaftaran Petugas <span id="badgePendingCount" class="badge badge-MENUNGGU">0 menunggu</span></h3>
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="muatUsers()">Refresh</button>
+                </div>
+                <p style="font-size:13px; color:#4b5563; margin-top:0;">
+                    Petugas yang mendaftar mandiri wajib disetujui Admin di sini sebelum bisa login.
+                </p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Nama Lengkap</th>
+                                <th>No. HP</th>
+                                <th>Shift Kerja</th>
+                                <th>Status</th>
+                                <th>Aksi Admin</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelPendingPetugas">
+                            <tr><td colspan="6" class="text-muted">Tidak ada pendaftaran petugas yang menunggu persetujuan.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             <div class="card">
-                <h3 id="judulFormUser">Tambah Akun Pengguna / Petugas</h3>
+                <h3 id="judulFormUser">Daftarkan Akun Baru (Petugas / Member)</h3>
+                <p style="font-size:13px; color:#4b5563; margin-top:0;">
+                    Akun <strong>PETUGAS</strong> atau <strong>MEMBER</strong> yang didaftarkan langsung oleh Admin otomatis berstatus <strong>DISETUJUI &amp; Aktif</strong> sehingga bisa langsung login tanpa registrasi mandiri.
+                </p>
                 <form id="formUser">
                     <input type="hidden" id="userId">
                     <div class="form-row">
@@ -259,8 +295,7 @@
                     <div class="form-row">
                         <div>
                             <label for="userRole">Role</label>
-                            <select id="userRole">
-                                <option value="ADMIN">ADMIN</option>
+                            <select id="userRole" onchange="toggleExtraUserMember()">
                                 <option value="PETUGAS">PETUGAS</option>
                                 <option value="MEMBER">MEMBER</option>
                             </select>
@@ -270,7 +305,7 @@
                             <input type="text" id="userHp" placeholder="0812...">
                         </div>
                         <div>
-                            <label for="userInfo">Info Khusus (Jabatan / Shift / Unit)</label>
+                            <label for="userInfo">Info Khusus (Shift / Unit Apartemen)</label>
                             <input type="text" id="userInfo" placeholder="Contoh: Shift Malam / Unit B-1204">
                         </div>
                         <div>
@@ -278,6 +313,19 @@
                             <select id="userAktif">
                                 <option value="true">Aktif</option>
                                 <option value="false">Nonaktif</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row hidden" id="wrapUserMemberExtra">
+                        <div>
+                            <label for="userPlat">Plat Nomor (opsional, khusus Member baru)</label>
+                            <input type="text" id="userPlat" placeholder="Contoh: B 1234 XYZ">
+                        </div>
+                        <div>
+                            <label for="userJenisKendaraan">Jenis Kendaraan (khusus Member baru)</label>
+                            <select id="userJenisKendaraan">
+                                <option value="MOTOR">MOTOR</option>
+                                <option value="MOBIL">MOBIL</option>
                             </select>
                         </div>
                     </div>
@@ -290,25 +338,540 @@
 
             <div class="card">
                 <h3>Daftar Akun Pengguna</h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Username</th>
-                            <th>Nama Lengkap</th>
-                            <th>Role</th>
-                            <th>No. HP</th>
-                            <th>Info Khusus</th>
-                            <th>Status</th>
-                            <th>Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tabelUsers"></tbody>
-                </table>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Username</th>
+                                <th>Nama Lengkap</th>
+                                <th>Role</th>
+                                <th>No. HP</th>
+                                <th>Info Khusus</th>
+                                <th>Persetujuan</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelUsers"></tbody>
+                    </table>
+                </div>
             </div>
         </section>
 
-        <!-- 4. TAB PROFIL & UBAH PASSWORD -->
+        <!-- 4. TAB MANAJEMEN MEMBER APARTEMEN & MASA AKTIF KARTU -->
+        <section id="tabMember" class="hidden">
+            <div class="grid-4">
+                <div class="stat-card">
+                    <div class="stat-label">Total Kartu Member</div>
+                    <div class="stat-value" id="statMemberTotal">0</div>
+                </div>
+                <div class="stat-card tersedia">
+                    <div class="stat-label">Member Aktif</div>
+                    <div class="stat-value" id="statMemberAktif">0</div>
+                </div>
+                <div class="stat-card terisi">
+                    <div class="stat-label">Kedaluwarsa / Nonaktif</div>
+                    <div class="stat-value" id="statMemberExpired">0</div>
+                </div>
+                <div class="stat-card pendapatan">
+                    <div class="stat-label">Total Saldo Member</div>
+                    <div class="stat-value" id="statMemberTotalSaldo">Rp0</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 id="judulFormMember">Tambah Member Apartemen (MEMBER)</h3>
+                <form id="formMember">
+                    <input type="hidden" id="memberId">
+                    <div class="form-row">
+                        <div>
+                            <label for="memberNoKartu">Nomor Kartu <small>(kosongkan utk otomatis)</small></label>
+                            <input type="text" id="memberNoKartu" placeholder="Contoh: MBR-2026-0005">
+                        </div>
+                        <div>
+                            <label for="memberNama">Nama Lengkap Member</label>
+                            <input type="text" id="memberNama" placeholder="Nama penghuni" required>
+                        </div>
+                        <div>
+                            <label for="memberUnit">Unit Apartemen</label>
+                            <input type="text" id="memberUnit" placeholder="Contoh: Unit A-0802" required>
+                        </div>
+                        <div>
+                            <label for="memberHp">No. HP</label>
+                            <input type="text" id="memberHp" placeholder="0812...">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div>
+                            <label for="memberPlat">Plat Nomor Kendaraan</label>
+                            <input type="text" id="memberPlat" placeholder="Contoh: D 1234 ABC">
+                        </div>
+                        <div>
+                            <label for="memberJenis">Jenis Kendaraan</label>
+                            <select id="memberJenis">
+                                <option value="MOTOR">MOTOR (Rp75.000/bln)</option>
+                                <option value="MOBIL">MOBIL (Rp150.000/bln)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="memberStatus">Status Kartu</label>
+                            <select id="memberStatus">
+                                <option value="AKTIF">AKTIF</option>
+                                <option value="NONAKTIF">NONAKTIF</option>
+                                <option value="KEDALUWARSA">KEDALUWARSA</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="memberIdPengguna">Tautkan Akun Login (opsional)</label>
+                            <select id="memberIdPengguna">
+                                <option value="">-- Tidak ditautkan --</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div>
+                            <label for="memberBerlakuMulai">Berlaku Mulai</label>
+                            <input type="date" id="memberBerlakuMulai" required>
+                        </div>
+                        <div>
+                            <label for="memberBerlakuHingga">Berlaku Hingga</label>
+                            <input type="date" id="memberBerlakuHingga" required>
+                        </div>
+                        <div id="wrapMemberSaldoAwal">
+                            <label for="memberSaldoAwal">Saldo Awal (Rp)</label>
+                            <input type="number" id="memberSaldoAwal" min="0" step="1000" value="0">
+                        </div>
+                    </div>
+                    <div class="actions-inline" style="margin-top:12px;">
+                        <button type="submit" class="btn">Simpan Member</button>
+                        <button type="button" class="btn btn-secondary" onclick="resetFormMember()">Batal / Reset</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                    <h3 style="margin:0;">Daftar Member Apartemen &amp; Masa Aktif Kartu</h3>
+                    <div class="actions-inline">
+                        <input type="text" id="filterMemberQ" placeholder="Cari kartu/nama/unit/plat..." style="width:220px;">
+                        <select id="filterMemberStatus" style="width:150px;">
+                            <option value="SEMUA">Semua Status</option>
+                            <option value="AKTIF">AKTIF</option>
+                            <option value="KEDALUWARSA">KEDALUWARSA</option>
+                            <option value="NONAKTIF">NONAKTIF</option>
+                        </select>
+                        <select id="filterMemberJenis" style="width:130px;">
+                            <option value="SEMUA">Semua Jenis</option>
+                            <option value="MOTOR">MOTOR</option>
+                            <option value="MOBIL">MOBIL</option>
+                        </select>
+                        <button type="button" class="btn btn-sm" onclick="muatMember()">Filter</button>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No. Kartu</th>
+                                <th>Nama &amp; Unit</th>
+                                <th>Kendaraan</th>
+                                <th>Masa Berlaku</th>
+                                <th>Status</th>
+                                <th class="text-right">Saldo</th>
+                                <th>Aksi Cepat</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelMember">
+                            <tr><td colspan="7">Memuat data member...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. TAB SALDO, LOG MUTASI (SALDO_MUTASI) & RIWAYAT PARKIR MEMBER -->
+        <section id="tabSaldoMutasi" class="hidden">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <div class="subtabs" style="margin-bottom:0;">
+                        <button type="button" class="tab-btn active" id="btnSubMutasi" onclick="gantiSubTabSaldo('mutasi')">Log Mutasi Saldo (SALDO_MUTASI)</button>
+                        <button type="button" class="tab-btn" id="btnSubRiwayat" onclick="gantiSubTabSaldo('riwayat')">Riwayat Parkir Member</button>
+                    </div>
+                    <div class="actions-inline">
+                        <button type="button" class="btn btn-success btn-sm" onclick="bukaModalTopUpCepat()">+ Top-Up Saldo</button>
+                        <button type="button" class="btn btn-purple btn-sm" onclick="bukaModalMutasiCepat()">+ Catat Mutasi</button>
+                        <a href="/riwayat-member.html" class="btn btn-info btn-sm">Buka Halaman Khusus Member</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sub-panel: Log Mutasi -->
+            <div id="subPanelMutasi">
+                <div class="grid-4">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Baris Mutasi</div>
+                        <div class="stat-value" id="statMutasiJumlah">0</div>
+                    </div>
+                    <div class="stat-card tersedia">
+                        <div class="stat-label">Total Saldo Masuk</div>
+                        <div class="stat-value" id="statMutasiMasuk">Rp0</div>
+                    </div>
+                    <div class="stat-card terisi">
+                        <div class="stat-label">Total Saldo Keluar</div>
+                        <div class="stat-value" id="statMutasiKeluar">Rp0</div>
+                    </div>
+                    <div class="stat-card pendapatan">
+                        <div class="stat-label">Selisih Bersih</div>
+                        <div class="stat-value" id="statMutasiSelisih">Rp0</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Filter Log Mutasi Saldo</h3>
+                    <div class="form-row" style="align-items:end;">
+                        <div>
+                            <label for="mutasiFilterMember">Member</label>
+                            <select id="mutasiFilterMember"><option value="0">Semua Member</option></select>
+                        </div>
+                        <div>
+                            <label for="mutasiFilterTipe">Tipe Mutasi</label>
+                            <select id="mutasiFilterTipe">
+                                <option value="SEMUA">Semua</option>
+                                <option value="MASUK">MASUK</option>
+                                <option value="KELUAR">KELUAR</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="mutasiFilterKategori">Kategori</label>
+                            <select id="mutasiFilterKategori">
+                                <option value="SEMUA">Semua</option>
+                                <option value="TOPUP">TOPUP</option>
+                                <option value="PERPANJANGAN">PERPANJANGAN</option>
+                                <option value="PARKIR">PARKIR</option>
+                                <option value="KOREKSI">KOREKSI</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="mutasiFilterMulai">Dari Tanggal</label>
+                            <input type="date" id="mutasiFilterMulai">
+                        </div>
+                        <div>
+                            <label for="mutasiFilterSelesai">Sampai Tanggal</label>
+                            <input type="date" id="mutasiFilterSelesai">
+                        </div>
+                        <div>
+                            <button type="button" class="btn" style="width:100%;" onclick="muatLogMutasi()">Terapkan</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Riwayat Mutasi Saldo (SALDO_MUTASI)</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Waktu</th>
+                                    <th>Member / Kartu</th>
+                                    <th>Tipe</th>
+                                    <th>Kategori</th>
+                                    <th>Metode</th>
+                                    <th>Referensi / Ket.</th>
+                                    <th class="text-right">Nominal</th>
+                                    <th class="text-right">Saldo Sebelum</th>
+                                    <th class="text-right">Saldo Sesudah</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabelLogMutasi"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sub-panel: Riwayat Parkir Member -->
+            <div id="subPanelRiwayat" class="hidden">
+                <div class="card">
+                    <h3>Filter Riwayat Parkir Khusus Member</h3>
+                    <div class="form-row" style="align-items:end;">
+                        <div>
+                            <label for="riwayatFilterMember">Member</label>
+                            <select id="riwayatFilterMember"><option value="0">Semua Member</option></select>
+                        </div>
+                        <div>
+                            <label for="riwayatFilterMulai">Dari Tanggal</label>
+                            <input type="date" id="riwayatFilterMulai">
+                        </div>
+                        <div>
+                            <label for="riwayatFilterSelesai">Sampai Tanggal</label>
+                            <input type="date" id="riwayatFilterSelesai">
+                        </div>
+                        <div>
+                            <label for="riwayatFilterQ">Cari Tiket / Plat / Slot</label>
+                            <input type="text" id="riwayatFilterQ" placeholder="D 9876, M-03...">
+                        </div>
+                        <div>
+                            <button type="button" class="btn" style="width:100%;" onclick="muatRiwayatParkirMemberAdmin()">Terapkan</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Daftar Riwayat Parkir Member</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Kode Tiket</th>
+                                    <th>Member / Unit</th>
+                                    <th>Plat / Jenis</th>
+                                    <th>Area / Slot</th>
+                                    <th>Waktu Masuk</th>
+                                    <th>Waktu Keluar</th>
+                                    <th>Metode</th>
+                                    <th>Status</th>
+                                    <th class="text-right">Biaya</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabelRiwayatMemberAdmin"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. TAB LAPORAN PENDAPATAN & REKAP HARIAN/BULANAN -->
+        <section id="tabLaporan" class="hidden">
+            <div class="print-only">
+                <h2 style="margin:0;">ResiPark (Parkirku) — Laporan Pendapatan &amp; Rekap Parkir</h2>
+                <small id="lapPrintFilter"></small>
+            </div>
+
+            <div class="card no-print">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+                    <h3 style="margin:0;">Filter Laporan Pendapatan &amp; Rekap</h3>
+                    <div class="actions-inline">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="setPresetLaporan('hari')">Hari Ini</button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="setPresetLaporan('7hari')">7 Hari</button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="setPresetLaporan('bulan')">Bulan Ini</button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="setPresetLaporan('semua')">Semua Data</button>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div>
+                        <label for="lapTglMulai">Tanggal Mulai</label>
+                        <input type="date" id="lapTglMulai">
+                    </div>
+                    <div>
+                        <label for="lapTglSelesai">Tanggal Selesai</label>
+                        <input type="date" id="lapTglSelesai">
+                    </div>
+                    <div>
+                        <label for="lapArea">Area Parkir</label>
+                        <select id="lapArea"><option value="0">Semua Area</option></select>
+                    </div>
+                    <div>
+                        <label for="lapJenis">Jenis Kendaraan</label>
+                        <select id="lapJenis">
+                            <option value="SEMUA">Semua Jenis</option>
+                            <option value="MOTOR">MOTOR</option>
+                            <option value="MOBIL">MOBIL</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row" style="align-items:end;">
+                    <div>
+                        <label for="lapMetode">Metode Bayar</label>
+                        <select id="lapMetode">
+                            <option value="SEMUA">Semua Metode</option>
+                            <option value="TUNAI">TUNAI</option>
+                            <option value="QRIS">QRIS</option>
+                            <option value="TRANSFER">TRANSFER</option>
+                            <option value="SALDO_MEMBER">SALDO_MEMBER</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="lapStatus">Status Transaksi</label>
+                        <select id="lapStatus">
+                            <option value="SELESAI">SELESAI (Pendapatan)</option>
+                            <option value="SEMUA">Semua (Termasuk Aktif)</option>
+                            <option value="AKTIF">AKTIF</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="lapRekap">Mode Rekap</label>
+                        <select id="lapRekap">
+                            <option value="HARIAN">Harian (per Tanggal)</option>
+                            <option value="BULANAN">Bulanan (per Bulan)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="lapKeyword">Kata Kunci</label>
+                        <input type="text" id="lapKeyword" placeholder="Tiket / Plat / Member">
+                    </div>
+                </div>
+
+                <div class="actions-inline" style="margin-top:14px;">
+                    <button type="button" class="btn" onclick="muatLaporanPendapatan()">Terapkan Filter</button>
+                    <button type="button" class="btn btn-success" onclick="eksporLaporan('csv')">Ekspor CSV</button>
+                    <button type="button" class="btn btn-danger" onclick="eksporLaporan('pdf')">Ekspor PDF</button>
+                    <button type="button" class="btn btn-secondary" onclick="window.print()">Cetak Laporan</button>
+                </div>
+            </div>
+
+            <div class="grid-4">
+                <div class="stat-card pendapatan">
+                    <div class="stat-label">Total Pendapatan</div>
+                    <div class="stat-value" id="lapTotalPendapatan">Rp0</div>
+                </div>
+                <div class="stat-card tersedia">
+                    <div class="stat-label">Jumlah Transaksi</div>
+                    <div class="stat-value" id="lapTotalTx">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Motor / Mobil</div>
+                    <div class="stat-value" style="font-size:18px;" id="lapMotorMobil">Rp0 / Rp0</div>
+                </div>
+                <div class="stat-card maintenance">
+                    <div class="stat-label">Rata-rata / Transaksi</div>
+                    <div class="stat-value" id="lapRataRata">Rp0</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Grafik Pendapatan per Periode</h3>
+                    <div id="lapChartContainer" class="chart-list">
+                        <small class="text-muted">Memuat grafik...</small>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Breakdown Metode Pembayaran</h3>
+                    <div class="grid-2" style="gap:10px;">
+                        <div class="stat-card"><div class="stat-label">Tunai</div><div class="stat-value" style="font-size:20px;" id="lapTunai">Rp0</div></div>
+                        <div class="stat-card pendapatan"><div class="stat-label">QRIS</div><div class="stat-value" style="font-size:20px;" id="lapQris">Rp0</div></div>
+                        <div class="stat-card"><div class="stat-label">Transfer</div><div class="stat-value" style="font-size:20px;" id="lapTransfer">Rp0</div></div>
+                        <div class="stat-card tersedia"><div class="stat-label">Saldo Member</div><div class="stat-value" style="font-size:20px;" id="lapSaldoMember">Rp0</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 id="judulTabelRekap">Tabel Rekap Harian</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Periode</th>
+                                <th class="text-right">Jumlah Tx</th>
+                                <th class="text-right">Motor</th>
+                                <th class="text-right">Mobil</th>
+                                <th class="text-right">Tunai</th>
+                                <th class="text-right">QRIS</th>
+                                <th class="text-right">Transfer</th>
+                                <th class="text-right">Saldo Member</th>
+                                <th class="text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelLapRekap"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Detail Transaksi Parkir</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Kode Tiket</th>
+                                <th>Plat / Jenis</th>
+                                <th>Area / Slot</th>
+                                <th>Member / Tipe</th>
+                                <th>Metode</th>
+                                <th>Waktu Masuk</th>
+                                <th>Waktu Keluar</th>
+                                <th>Status</th>
+                                <th class="text-right">Biaya</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelLapDetail"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. TAB KARTU & RIWAYAT SAYA (KHUSUS ROLE MEMBER) -->
+        <section id="tabMemberSaya" class="hidden">
+            <div class="grid-2">
+                <div id="selfMemberCard" class="card">Memuat kartu member...</div>
+                <div class="grid-2" style="align-content:start;">
+                    <div class="stat-card tersedia">
+                        <div class="stat-label">Saldo Tersedia</div>
+                        <div class="stat-value" id="selfStatSaldo">Rp0</div>
+                    </div>
+                    <div class="stat-card pendapatan">
+                        <div class="stat-label">Total Top-Up / Masuk</div>
+                        <div class="stat-value" id="selfStatMasuk">Rp0</div>
+                    </div>
+                    <div class="stat-card terisi">
+                        <div class="stat-label">Total Pemakaian / Keluar</div>
+                        <div class="stat-value" id="selfStatKeluar">Rp0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Total Riwayat Parkir</div>
+                        <div class="stat-value" id="selfStatParkir">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <h3 style="margin:0;">Riwayat Parkir Saya</h3>
+                    <a href="/riwayat-member.html" class="btn btn-info btn-sm">Buka Halaman Lengkap / Cetak</a>
+                </div>
+                <div class="table-wrap" style="margin-top:10px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Kode Tiket</th>
+                                <th>Plat</th>
+                                <th>Area / Slot</th>
+                                <th>Waktu Masuk</th>
+                                <th>Waktu Keluar</th>
+                                <th>Metode</th>
+                                <th>Status</th>
+                                <th class="text-right">Biaya</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelSelfRiwayat"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Log Mutasi Saldo Saya</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Waktu</th>
+                                <th>Tipe</th>
+                                <th>Kategori</th>
+                                <th>Metode</th>
+                                <th>Keterangan</th>
+                                <th class="text-right">Nominal</th>
+                                <th class="text-right">Saldo Akhir</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelSelfMutasi"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. TAB PROFIL & UBAH PASSWORD -->
         <section id="tabProfil" class="hidden">
             <div class="grid-2">
                 <div class="card">
@@ -353,6 +916,131 @@
         </section>
     </main>
 
+    <!-- MODAL: PERPANJANG MEMBERSHIP BULANAN -->
+    <div id="modalPerpanjang" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Perpanjang Membership Bulanan</h3>
+                <button type="button" class="modal-close" onclick="tutupModal('modalPerpanjang')">&times;</button>
+            </div>
+            <p id="perpanjangInfoMember" style="font-size:13px; color:#475569; margin-top:0;"></p>
+            <form id="formPerpanjang">
+                <input type="hidden" id="extMemberId">
+                <label for="extBulan">Durasi Perpanjangan</label>
+                <select id="extBulan" onchange="updatePreviewPerpanjang()">
+                    <option value="1">1 Bulan</option>
+                    <option value="3">3 Bulan</option>
+                    <option value="6">6 Bulan</option>
+                    <option value="12">12 Bulan</option>
+                </select>
+                <label for="extBiayaPerBulan">Tarif per Bulan (Rp)</label>
+                <input type="number" id="extBiayaPerBulan" min="0" step="1000" oninput="updatePreviewPerpanjang()" required>
+                <label for="extMetode">Metode Pembayaran</label>
+                <select id="extMetode" onchange="updatePreviewPerpanjang()">
+                    <option value="TUNAI">TUNAI (Bayar di Loket)</option>
+                    <option value="QRIS">QRIS</option>
+                    <option value="TRANSFER">TRANSFER</option>
+                    <option value="SALDO_MEMBER">SALDO_MEMBER (Potong Saldo &amp; Catat Mutasi)</option>
+                </select>
+                <div id="extPreviewBox" class="alert alert-info" style="margin-top:12px;"></div>
+                <div class="actions-inline" style="margin-top:12px; justify-content:flex-end;">
+                    <button type="button" class="btn btn-secondary" onclick="tutupModal('modalPerpanjang')">Batal</button>
+                    <button type="submit" class="btn btn-success">Proses Perpanjangan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: TOP-UP SALDO MEMBER -->
+    <div id="modalTopUp" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Top-Up Saldo Member</h3>
+                <button type="button" class="modal-close" onclick="tutupModal('modalTopUp')">&times;</button>
+            </div>
+            <form id="formTopUp">
+                <label for="topupMemberId">Pilih Member</label>
+                <select id="topupMemberId" required></select>
+                <label for="topupNominal">Nominal Top-Up (Rp)</label>
+                <input type="number" id="topupNominal" min="1000" step="1000" value="100000" required>
+                <div class="chip-row">
+                    <button type="button" class="chip-btn" onclick="setNominal('topupNominal', 50000)">50rb</button>
+                    <button type="button" class="chip-btn" onclick="setNominal('topupNominal', 100000)">100rb</button>
+                    <button type="button" class="chip-btn" onclick="setNominal('topupNominal', 200000)">200rb</button>
+                    <button type="button" class="chip-btn" onclick="setNominal('topupNominal', 500000)">500rb</button>
+                </div>
+                <label for="topupMetode">Metode Pembayaran</label>
+                <select id="topupMetode">
+                    <option value="TUNAI">TUNAI</option>
+                    <option value="QRIS">QRIS</option>
+                    <option value="TRANSFER">TRANSFER</option>
+                </select>
+                <label for="topupKet">Keterangan</label>
+                <input type="text" id="topupKet" value="Top-up saldo kartu member">
+                <div class="actions-inline" style="margin-top:14px; justify-content:flex-end;">
+                    <button type="button" class="btn btn-secondary" onclick="tutupModal('modalTopUp')">Batal</button>
+                    <button type="submit" class="btn btn-success">Proses Top-Up</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: CATAT MUTASI SALDO MANUAL (MASUK / KELUAR) -->
+    <div id="modalMutasi" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Catat Mutasi Saldo (SALDO_MUTASI)</h3>
+                <button type="button" class="modal-close" onclick="tutupModal('modalMutasi')">&times;</button>
+            </div>
+            <form id="formMutasi">
+                <label for="mutasiMemberId">Pilih Member</label>
+                <select id="mutasiMemberId" required></select>
+                <div class="form-row">
+                    <div>
+                        <label for="mutasiTipe">Tipe Mutasi</label>
+                        <select id="mutasiTipe">
+                            <option value="KELUAR">KELUAR (Debit)</option>
+                            <option value="MASUK">MASUK (Kredit)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="mutasiKategori">Kategori</label>
+                        <select id="mutasiKategori">
+                            <option value="PARKIR">PARKIR</option>
+                            <option value="PERPANJANGAN">PERPANJANGAN</option>
+                            <option value="TOPUP">TOPUP</option>
+                            <option value="KOREKSI">KOREKSI</option>
+                        </select>
+                    </div>
+                </div>
+                <label for="mutasiNominal">Nominal (Rp)</label>
+                <input type="number" id="mutasiNominal" min="100" step="500" required>
+                <div class="form-row">
+                    <div>
+                        <label for="mutasiMetode">Metode</label>
+                        <select id="mutasiMetode">
+                            <option value="SALDO_MEMBER">SALDO_MEMBER</option>
+                            <option value="TUNAI">TUNAI</option>
+                            <option value="QRIS">QRIS</option>
+                            <option value="TRANSFER">TRANSFER</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="mutasiRef">Kode Referensi (opsional)</label>
+                        <input type="text" id="mutasiRef" placeholder="Contoh: PK-202612-001">
+                    </div>
+                </div>
+                <label for="mutasiKet">Keterangan</label>
+                <input type="text" id="mutasiKet" placeholder="Catatan mutasi saldo" required>
+                <div class="actions-inline" style="margin-top:14px; justify-content:flex-end;">
+                    <button type="button" class="btn btn-secondary" onclick="tutupModal('modalMutasi')">Batal</button>
+                    <button type="submit" class="btn btn-purple">Simpan Mutasi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script src="/app.js"></script>
+    <script src="/features.js"></script>
 </body>
 </html>

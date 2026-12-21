@@ -5,9 +5,13 @@ import id.resipark.config.KoneksiDatabase;
 import id.resipark.service.AreaSlotService;
 import id.resipark.service.AuthService;
 import id.resipark.service.DashboardService;
+import id.resipark.service.LaporanService;
+import id.resipark.service.MemberService;
 import id.resipark.web.AreaSlotHandler;
 import id.resipark.web.AuthHandler;
 import id.resipark.web.DashboardHandler;
+import id.resipark.web.LaporanHandler;
+import id.resipark.web.MemberHandler;
 import id.resipark.web.StaticFileHandler;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -33,13 +37,17 @@ public class Main {
         AuthService authService = new AuthService(koneksi);
         AreaSlotService areaSlotService = new AreaSlotService(koneksi);
         DashboardService dashboardService = new DashboardService(koneksi, areaSlotService);
+        MemberService memberService = new MemberService(koneksi);
+        LaporanService laporanService = new LaporanService(koneksi, areaSlotService, memberService);
 
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
 
-            AuthHandler authHandler = new AuthHandler(authService);
+            AuthHandler authHandler = new AuthHandler(authService, memberService);
             DashboardHandler dashboardHandler = new DashboardHandler(authService, dashboardService, koneksi);
             AreaSlotHandler areaSlotHandler = new AreaSlotHandler(authService, areaSlotService);
+            MemberHandler memberHandler = new MemberHandler(authService, memberService, laporanService);
+            LaporanHandler laporanHandler = new LaporanHandler(authService, laporanService);
 
             server.createContext("/api/auth/", authHandler);
             server.createContext("/api/users", authHandler);
@@ -47,21 +55,27 @@ public class Main {
             server.createContext("/api/public/slots", areaSlotHandler);
             server.createContext("/api/areas", areaSlotHandler);
             server.createContext("/api/slots", areaSlotHandler);
+            server.createContext("/api/members", memberHandler);
+            server.createContext("/api/mutasi", memberHandler);
+            server.createContext("/api/riwayat-parkir-member", memberHandler);
+            server.createContext("/api/member/", memberHandler);
+            server.createContext("/api/laporan/", laporanHandler);
             server.createContext("/", new StaticFileHandler(webRoot));
 
             server.setExecutor(Executors.newFixedThreadPool(8));
             server.start();
 
             System.out.println("============================================================");
-            System.out.println("  ResiPark (Parkirku) - Web Server Anggota 1 Aktif");
+            System.out.println("  ResiPark (Parkirku) - Web Server Aktif");
             System.out.println("  URL Login   : http://localhost:" + port + "/");
             System.out.println("  Cari Slot   : http://localhost:" + port + "/cari-slot.html");
+            System.out.println("  Riwayat Mbr : http://localhost:" + port + "/riwayat-member.html");
             System.out.println("  Penyimpanan : " + koneksi.getPesanStatus());
             System.out.println("------------------------------------------------------------");
-            System.out.println("  Akun Demo:");
-            System.out.println("   - ADMIN   : raka / admin123");
-            System.out.println("   - PETUGAS : siti / petugas123");
-            System.out.println("   - MEMBER  : dina / member123");
+            System.out.println("  Akun Admin Utama:");
+            System.out.println("   - ADMIN   : jidan / gusjidan123");
+            System.out.println("   - PETUGAS : registrasi mandiri (perlu persetujuan Admin) / didaftarkan Admin");
+            System.out.println("   - MEMBER  : registrasi mandiri (langsung aktif) / didaftarkan Admin");
             System.out.println("============================================================");
         } catch (IOException ex) {
             System.err.println("Gagal menjalankan server HTTP pada port " + port + ": " + ex.getMessage());

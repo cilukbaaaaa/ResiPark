@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat Parkir Khusus Member - ResiPark</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <h1>ResiPark — Riwayat Parkir &amp; Saldo Khusus Member</h1>
+        <div class="topbar-right">
+            <span id="userBadge" style="font-size:14px;">Memuat user...</span>
+            <a href="/dashboard.html" class="btn btn-secondary btn-sm">Dashboard</a>
+            <a href="/cari-slot.html" class="btn btn-success btn-sm">Cari Slot</a>
+            <button type="button" class="btn btn-info btn-sm" onclick="window.print()">Cetak Halaman</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="print-only">
+            <h2 style="margin:0;">ResiPark (Parkirku) — Riwayat Parkir &amp; Mutasi Saldo Member</h2>
+            <small id="printMeta"></small>
+        </div>
+
+        <div id="pageAlert" class="alert hidden"></div>
+
+        <!-- Selector Member (hanya tampil untuk ADMIN / PETUGAS) -->
+        <div class="card no-print hidden" id="staffSelectorCard">
+            <div class="form-row" style="align-items:end;">
+                <div>
+                    <label for="pilihMember">Pilih Kartu Member</label>
+                    <select id="pilihMember"></select>
+                </div>
+                <div>
+                    <label for="tglMulai">Tanggal Mulai</label>
+                    <input type="date" id="tglMulai">
+                </div>
+                <div>
+                    <label for="tglSelesai">Tanggal Selesai</label>
+                    <input type="date" id="tglSelesai">
+                </div>
+                <div>
+                    <label for="cariKeyword">Cari Tiket / Plat / Slot</label>
+                    <input type="text" id="cariKeyword" placeholder="Contoh: M-03, D 9876">
+                </div>
+                <div>
+                    <button type="button" class="btn" style="width:100%;" onclick="muatDataMemberPage()">Terapkan Filter</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter tanggal untuk Member sendiri -->
+        <div class="card no-print hidden" id="memberFilterCard">
+            <div class="form-row" style="align-items:end;">
+                <div>
+                    <label for="mTglMulai">Tanggal Mulai</label>
+                    <input type="date" id="mTglMulai">
+                </div>
+                <div>
+                    <label for="mTglSelesai">Tanggal Selesai</label>
+                    <input type="date" id="mTglSelesai">
+                </div>
+                <div>
+                    <label for="mKeyword">Cari Tiket / Plat / Slot</label>
+                    <input type="text" id="mKeyword" placeholder="Contoh: M-03, PK-2026">
+                </div>
+                <div>
+                    <button type="button" class="btn" style="width:100%;" onclick="muatDataMemberPage()">Tampilkan</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visual Kartu Member & Ringkasan -->
+        <div class="grid-2" id="memberCardSection">
+            <div id="kartuMemberVisual" class="card">Memuat data kartu member...</div>
+            <div class="grid-2" style="align-content:start;">
+                <div class="stat-card tersedia">
+                    <div class="stat-label">Saldo Kartu Saat Ini</div>
+                    <div class="stat-value" id="mStatSaldo">Rp0</div>
+                </div>
+                <div class="stat-card pendapatan">
+                    <div class="stat-label">Total Mutasi Masuk</div>
+                    <div class="stat-value" id="mStatMasuk">Rp0</div>
+                </div>
+                <div class="stat-card terisi">
+                    <div class="stat-label">Total Mutasi Keluar</div>
+                    <div class="stat-value" id="mStatKeluar">Rp0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Kunjungan Parkir</div>
+                    <div class="stat-value" id="mStatParkir">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabel Riwayat Parkir Khusus Member -->
+        <div class="card">
+            <h3>Riwayat Parkir Member</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Kode Tiket</th>
+                            <th>Plat Nomor</th>
+                            <th>Jenis</th>
+                            <th>Area / Slot</th>
+                            <th>Waktu Masuk</th>
+                            <th>Waktu Keluar</th>
+                            <th>Metode Bayar</th>
+                            <th>Status</th>
+                            <th class="text-right">Biaya</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelRiwayatMember">
+                        <tr><td colspan="9">Memuat riwayat parkir...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tabel Log Mutasi Saldo -->
+        <div class="card">
+            <h3>Log Mutasi Saldo (SALDO_MUTASI)</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Waktu</th>
+                            <th>Tipe</th>
+                            <th>Kategori</th>
+                            <th>Metode</th>
+                            <th>Referensi</th>
+                            <th>Keterangan</th>
+                            <th class="text-right">Nominal</th>
+                            <th class="text-right">Saldo Akhir</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelMutasiMember">
+                        <tr><td colspan="8">Memuat log mutasi saldo...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const token = localStorage.getItem('resipark_token');
+        if (!token) {
+            window.location.href = '/index.html';
+        }
+        let currentUser = null;
+        let membersList = [];
+
+        async function apiFetch(url) {
+            const resp = await fetch(url, { headers: { 'X-Auth-Token': token } });
+            const json = await resp.json();
+            if (resp.status === 401) {
+                localStorage.removeItem('resipark_token');
+                window.location.href = '/index.html';
+            }
+            return json;
+        }
+
+        function esc(s) {
+            return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function rp(n) {
+            return 'Rp' + Number(n || 0).toLocaleString('id-ID');
+        }
+
+        function renderCard(m) {
+            const el = document.getElementById('kartuMemberVisual');
+            if (!m) {
+                el.className = 'card';
+                el.innerHTML = '<p class="text-muted">Belum ada kartu member yang dipilih atau terhubung dengan akun ini.</p>';
+                return;
+            }
+            const ef = (m.statusEfektif || m.statusAktif || 'AKTIF').toUpperCase();
+            const stateClass = ef === 'KEDALUWARSA' ? 'expired' : (ef === 'NONAKTIF' ? 'inactive' : '');
+            const sisa = m.sisaHari < 0 ? `Lewat ${Math.abs(m.sisaHari)} hari` : `${m.sisaHari} hari lagi`;
+            el.className = 'member-card-visual ' + stateClass;
+            el.innerHTML = `
+                <div class="member-card-top">
+                    <strong>RESIPARK MEMBER CARD</strong>
+                    <span class="badge badge-${esc(ef)}">${esc(ef)}</span>
+                </div>
+                <div class="member-card-number">${esc(m.nomorKartu)}</div>
+                <div style="font-size:17px; font-weight:700; margin-bottom:12px;">${esc(m.namaMember)}</div>
+                <div class="member-card-meta">
+                    <div><small>Unit Apartemen</small><strong>${esc(m.unitApartemen)}</strong></div>
+                    <div><small>Plat / Jenis</small><strong>${esc(m.platNomor)} (${esc(m.jenisKendaraan)})</strong></div>
+                    <div><small>Berlaku Hingga</small><strong>${esc(m.berlakuHingga)}</strong></div>
+                    <div><small>Sisa Masa Aktif</small><strong>${esc(sisa)}</strong></div>
+                </div>
+            `;
+        }
+
+        async function init() {
+            const me = await apiFetch('/api/auth/me');
+            if (!me.sukses) return;
+            currentUser = me.data;
+            document.getElementById('userBadge').innerHTML =
+                `<strong>${esc(currentUser.namaLengkap)}</strong> <span class="badge badge-${esc(currentUser.role)}">${esc(currentUser.role)}</span>`;
+
+            if (currentUser.bolehKelolaAreaSlot) {
+                document.getElementById('staffSelectorCard').classList.remove('hidden');
+                const resM = await apiFetch('/api/members');
+                if (resM.sukses) {
+                    membersList = resM.data.items || [];
+                    const sel = document.getElementById('pilihMember');
+                    sel.innerHTML = membersList.map(m =>
+                        `<option value="${m.idMember}">${esc(m.nomorKartu)} — ${esc(m.namaMember)} (${esc(m.unitApartemen)})</option>`
+                    ).join('');
+                    const params = new URLSearchParams(window.location.search);
+                    const idParam = params.get('idMember');
+                    if (idParam) sel.value = idParam;
+                    sel.addEventListener('change', muatDataMemberPage);
+                }
+            } else {
+                document.getElementById('memberFilterCard').classList.remove('hidden');
+            }
+            await muatDataMemberPage();
+        }
+
+        async function muatDataMemberPage() {
+            document.getElementById('printMeta').textContent =
+                'Dicetak oleh: ' + (currentUser ? currentUser.namaLengkap : '-') + ' • ' + new Date().toLocaleString('id-ID');
+
+            if (currentUser.bolehKelolaAreaSlot) {
+                const idMember = document.getElementById('pilihMember').value;
+                if (!idMember) {
+                    renderCard(null);
+                    return;
+                }
+                const m = membersList.find(x => String(x.idMember) === String(idMember));
+                renderCard(m);
+                document.getElementById('mStatSaldo').textContent = rp(m ? m.saldo : 0);
+
+                const qs = new URLSearchParams({
+                    tanggalMulai: document.getElementById('tglMulai').value,
+                    tanggalSelesai: document.getElementById('tglSelesai').value,
+                    q: document.getElementById('cariKeyword').value
+                }).toString();
+
+                const [resRiwayat, resMutasi] = await Promise.all([
+                    apiFetch(`/api/members/${idMember}/riwayat-parkir?${qs}`),
+                    apiFetch(`/api/members/${idMember}/mutasi?${qs}`)
+                ]);
+                renderRiwayat(resRiwayat.sukses ? resRiwayat.data : { items: [], ringkasan: {} });
+                renderMutasi(resMutasi.sukses ? resMutasi.data : { items: [], ringkasan: {} });
+            } else {
+                const meCard = await apiFetch('/api/member/me');
+                if (meCard.sukses && meCard.data) {
+                    renderCard(meCard.data.member);
+                    document.getElementById('mStatSaldo').textContent = rp(meCard.data.member.saldo);
+                } else {
+                    renderCard(null);
+                }
+                const qs = new URLSearchParams({
+                    tanggalMulai: document.getElementById('mTglMulai').value,
+                    tanggalSelesai: document.getElementById('mTglSelesai').value,
+                    q: document.getElementById('mKeyword').value
+                }).toString();
+                const [resRiwayat, resMutasi] = await Promise.all([
+                    apiFetch(`/api/member/riwayat-parkir?${qs}`),
+                    apiFetch(`/api/member/mutasi?${qs}`)
+                ]);
+                renderRiwayat(resRiwayat.sukses ? resRiwayat.data : { items: [], ringkasan: {} });
+                renderMutasi(resMutasi.sukses ? resMutasi.data : { items: [], ringkasan: {} });
+            }
+        }
+
+        function renderRiwayat(data) {
+            const items = data.items || [];
+            document.getElementById('mStatParkir').textContent = items.length;
+            const tbody = document.getElementById('tabelRiwayatMember');
+            if (items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="text-muted">Belum ada riwayat parkir untuk filter ini.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = items.map(tx => `
+                <tr>
+                    <td><strong>${esc(tx.kodeTiket)}</strong></td>
+                    <td>${esc(tx.platNomor)}</td>
+                    <td>${esc(tx.jenisKendaraan)}</td>
+                    <td>${esc(tx.kodeArea)} / <strong>${esc(tx.kodeSlot)}</strong></td>
+                    <td>${esc(tx.waktuMasuk)}</td>
+                    <td>${esc(tx.waktuKeluar || '-')}</td>
+                    <td><span class="badge badge-${esc(tx.metodeBayar)}">${esc(tx.metodeBayar)}</span></td>
+                    <td><span class="badge badge-${esc(tx.statusTransaksi === 'AKTIF' ? 'TERISI' : 'SELESAI')}">${esc(tx.statusTransaksi)}</span></td>
+                    <td class="text-right"><strong>${rp(tx.totalBiaya)}</strong></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderMutasi(data) {
+            const items = data.items || [];
+            const r = data.ringkasan || {};
+            document.getElementById('mStatMasuk').textContent = rp(r.totalMasuk || 0);
+            document.getElementById('mStatKeluar').textContent = rp(r.totalKeluar || 0);
+            const tbody = document.getElementById('tabelMutasiMember');
+            if (items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-muted">Belum ada log mutasi saldo.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = items.map(sm => {
+                const isMasuk = sm.tipeMutasi === 'MASUK';
+                return `
+                    <tr>
+                        <td>${esc(sm.waktuMutasi)}</td>
+                        <td><span class="badge badge-${esc(sm.tipeMutasi)}">${esc(sm.tipeMutasi)}</span></td>
+                        <td><span class="badge badge-${esc(sm.kategori)}">${esc(sm.kategori)}</span></td>
+                        <td><span class="badge badge-${esc(sm.metodeBayar)}">${esc(sm.metodeBayar)}</span></td>
+                        <td><small>${esc(sm.referensi)}</small></td>
+                        <td>${esc(sm.keterangan)}</td>
+                        <td class="text-right ${isMasuk ? 'text-success' : 'text-danger'}">${isMasuk ? '+' : '-'}${rp(sm.nominal)}</td>
+                        <td class="text-right"><strong>${rp(sm.saldoSesudah)}</strong></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        init();
+    </script>
+</body>
+</html>

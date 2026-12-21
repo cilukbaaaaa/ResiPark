@@ -12,12 +12,17 @@ import id.resipark.interfaces.Authenticatable;
  * - Modul 8 (Kelas Abstrak): Memiliki method abstrak yang wajib di-override subclass
  */
 public abstract class Pengguna implements Authenticatable {
+    public static final String STATUS_DISETUJUI = "DISETUJUI";
+    public static final String STATUS_MENUNGGU = "MENUNGGU";
+    public static final String STATUS_DITOLAK = "DITOLAK";
+
     private int idPengguna;
     private String username;
     private String password;
     private String namaLengkap;
     private String noHp;
     private boolean aktif;
+    private String statusPersetujuan = STATUS_DISETUJUI;
 
     public Pengguna(int idPengguna, String username, String password, String namaLengkap, String noHp, boolean aktif) {
         this.idPengguna = idPengguna;
@@ -102,5 +107,17 @@ public abstract class Pengguna implements Authenticatable {
 
     public void setAktif(boolean aktif) {
         this.aktif = aktif;
+    }
+
+    public String getStatusPersetujuan() {
+        return statusPersetujuan;
+    }
+
+    public void setStatusPersetujuan(String statusPersetujuan) {
+        if (statusPersetujuan == null || statusPersetujuan.isBlank()) {
+            this.statusPersetujuan = STATUS_DISETUJUI;
+        } else {
+            this.statusPersetujuan = statusPersetujuan.trim().toUpperCase();
+        }
     }
 }

@@ -43,10 +43,12 @@ function formatRupiah(nilai) {
 }
 
 function bukaTab(tabId, btnEl) {
-    ['tabDashboard', 'tabAreaSlot', 'tabAkun', 'tabProfil'].forEach(id => {
-        document.getElementById(id).classList.add('hidden');
+    ['tabDashboard', 'tabAreaSlot', 'tabMember', 'tabSaldoMutasi', 'tabLaporan', 'tabMemberSaya', 'tabAkun', 'tabProfil'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
     });
-    document.getElementById(tabId).classList.remove('hidden');
+    const target = document.getElementById(tabId);
+    if (target) target.classList.remove('hidden');
 
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     if (btnEl) btnEl.classList.add('active');
@@ -54,6 +56,10 @@ function bukaTab(tabId, btnEl) {
     if (tabId === 'tabDashboard') muatDashboard();
     if (tabId === 'tabAreaSlot') muatAreaDanSlot();
     if (tabId === 'tabAkun') muatUsers();
+    if (tabId === 'tabMember' && typeof muatMember === 'function') muatMember();
+    if (tabId === 'tabSaldoMutasi' && typeof muatTabSaldoMutasi === 'function') muatTabSaldoMutasi();
+    if (tabId === 'tabLaporan' && typeof muatLaporanPendapatan === 'function') muatLaporanPendapatan();
+    if (tabId === 'tabMemberSaya' && typeof muatMemberSaya === 'function') muatMemberSaya();
 }
 
 async function logout() {
@@ -76,18 +82,30 @@ async function inisialisasi() {
     }
     if (!currentUser.bolehKelolaAreaSlot) {
         document.getElementById('btnTabAreaSlot').classList.add('hidden');
-    } else if (currentUser.role !== 'ADMIN') {
-        // Petugas hanya ubah status slot operasional, bukan CRUD master area/slot
-        document.getElementById('panelFormAreaSlot').classList.add('hidden');
+        document.getElementById('btnTabMember')?.classList.add('hidden');
+        document.getElementById('btnTabSaldoMutasi')?.classList.add('hidden');
+        document.getElementById('btnTabLaporan')?.classList.add('hidden');
+    } else {
+        document.getElementById('btnTabMemberSaya')?.classList.add('hidden');
+        if (currentUser.role !== 'ADMIN') {
+            // Petugas hanya ubah status slot operasional, bukan CRUD master area/slot
+            document.getElementById('panelFormAreaSlot').classList.add('hidden');
+        }
     }
 
     isiFormProfil();
     await muatDashboard();
     if (currentUser.bolehKelolaAreaSlot) {
         await muatAreaDanSlot();
+        if (typeof inisialisasiFiturStaf === 'function') {
+            await inisialisasiFiturStaf();
+        }
+    } else if (typeof muatMemberSaya === 'function') {
+        await muatMemberSaya();
     }
     if (currentUser.bolehKelolaAkun) {
         await muatUsers();
+        toggleExtraUserMember();
     }
 
     // Auto-refresh dashboard monitoring setiap 5 detik
@@ -335,40 +353,102 @@ async function hapusSlot(idSlot) {
 
 let cachedUsers = [];
 
+function toggleExtraUserMember() {
+    const roleEl = document.getElementById('userRole');
+    const wrap = document.getElementById('wrapUserMemberExtra');
+    const isEdit = Boolean(document.getElementById('userId').value);
+    if (!roleEl || !wrap) return;
+    wrap.classList.toggle('hidden', isEdit || roleEl.value !== 'MEMBER');
+}
+
 async function muatUsers() {
     if (!currentUser || !currentUser.bolehKelolaAkun) return;
     const res = await apiFetch('/api/users');
     if (!res.sukses) return;
     cachedUsers = res.data;
 
-    document.getElementById('tabelUsers').innerHTML = cachedUsers.map(u => `
-        <tr>
-            <td>${u.idPengguna}</td>
-            <td><strong>${escapeHtml(u.username)}</strong></td>
-            <td>${escapeHtml(u.namaLengkap)}</td>
-            <td><span class="badge badge-${u.role}">${u.role}</span></td>
-            <td>${escapeHtml(u.noHp)}</td>
-            <td>${escapeHtml(u.infoKhusus)}</td>
-            <td>${u.aktif ? 'Aktif' : 'Nonaktif'}</td>
-            <td class="actions-inline">
-                <button class="btn btn-sm" onclick="editUser(${u.idPengguna})">Edit</button>
-                <button class="btn btn-sm btn-danger" onclick="hapusUser(${u.idPengguna})">Hapus</button>
-            </td>
-        </tr>
-    `).join('');
+    // Render daftar pendaftaran PETUGAS yang menunggu persetujuan
+    const pendingList = cachedUsers.filter(u => u.statusPersetujuan === 'MENUNGGU');
+    const badgePending = document.getElementById('badgePendingCount');
+    if (badgePending) badgePending.textContent = `${pendingList.length} menunggu`;
+
+    const tbodyPending = document.getElementById('tabelPendingPetugas');
+    if (tbodyPending) {
+        if (pendingList.length === 0) {
+            tbodyPending.innerHTML = '<tr><td colspan="6" class="text-muted">Tidak ada pendaftaran petugas yang menunggu persetujuan.</td></tr>';
+        } else {
+            tbodyPending.innerHTML = pendingList.map(u => `
+                <tr>
+                    <td><strong>${escapeHtml(u.username)}</strong></td>
+                    <td>${escapeHtml(u.namaLengkap)}</td>
+                    <td>${escapeHtml(u.noHp)}</td>
+                    <td>${escapeHtml(u.infoKhusus)}</td>
+                    <td><span class="badge badge-MENUNGGU">${escapeHtml(u.statusPersetujuan)}</span></td>
+                    <td class="actions-inline">
+                        <button type="button" class="btn btn-sm btn-success" onclick="setujuiPetugas(${u.idPengguna})">Setujui</button>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="tolakPetugas(${u.idPengguna})">Tolak</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+    }
+
+    document.getElementById('tabelUsers').innerHTML = cachedUsers.map(u => {
+        const isAdminUtama = u.role === 'ADMIN';
+        const stPersetujuan = u.statusPersetujuan || 'DISETUJUI';
+        return `
+            <tr>
+                <td>${u.idPengguna}</td>
+                <td><strong>${escapeHtml(u.username)}</strong></td>
+                <td>${escapeHtml(u.namaLengkap)}</td>
+                <td><span class="badge badge-${escapeHtml(u.role)}">${escapeHtml(u.role)}</span></td>
+                <td>${escapeHtml(u.noHp)}</td>
+                <td>${escapeHtml(u.infoKhusus)}</td>
+                <td><span class="badge badge-${escapeHtml(stPersetujuan)}">${escapeHtml(stPersetujuan)}</span></td>
+                <td>${u.aktif ? 'Aktif' : 'Nonaktif'}</td>
+                <td class="actions-inline">
+                    ${stPersetujuan === 'MENUNGGU' ? `
+                        <button type="button" class="btn btn-sm btn-success" onclick="setujuiPetugas(${u.idPengguna})">Setujui</button>
+                        <button type="button" class="btn btn-sm btn-warning" onclick="tolakPetugas(${u.idPengguna})">Tolak</button>
+                    ` : ''}
+                    ${isAdminUtama ? '<small class="text-muted">Admin Utama</small>' : `
+                        <button type="button" class="btn btn-sm" onclick="editUser(${u.idPengguna})">Edit</button>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="hapusUser(${u.idPengguna})">Hapus</button>
+                    `}
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+async function setujuiPetugas(id) {
+    const res = await apiFetch(`/api/users/${id}/approve`, { method: 'POST' });
+    if (!res.sukses) return tampilkanPesan(res.pesan, 'error');
+    tampilkanPesan(res.pesan);
+    await muatUsers();
+}
+
+async function tolakPetugas(id) {
+    if (!confirm('Tolak pendaftaran petugas ini?')) return;
+    const res = await apiFetch(`/api/users/${id}/reject`, { method: 'POST' });
+    if (!res.sukses) return tampilkanPesan(res.pesan, 'error');
+    tampilkanPesan(res.pesan);
+    await muatUsers();
 }
 
 document.getElementById('formUser').addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = document.getElementById('userId').value;
     const payload = {
-        username: document.getElementById('userUsername').value,
+        username: document.getElementById('userUsername').value.trim(),
         password: document.getElementById('userPassword').value,
-        namaLengkap: document.getElementById('userNama').value,
+        namaLengkap: document.getElementById('userNama').value.trim(),
         role: document.getElementById('userRole').value,
-        noHp: document.getElementById('userHp').value,
-        infoKhusus: document.getElementById('userInfo').value,
-        aktif: document.getElementById('userAktif').value
+        noHp: document.getElementById('userHp').value.trim(),
+        infoKhusus: document.getElementById('userInfo').value.trim(),
+        aktif: document.getElementById('userAktif').value,
+        platNomor: document.getElementById('userPlat')?.value.trim() || '-',
+        jenisKendaraan: document.getElementById('userJenisKendaraan')?.value || 'MOTOR'
     };
     const url = id ? `/api/users/${id}` : '/api/users';
     const method = id ? 'PUT' : 'POST';
@@ -377,11 +457,13 @@ document.getElementById('formUser').addEventListener('submit', async (e) => {
     tampilkanPesan(res.pesan);
     resetFormUser();
     await muatUsers();
+    if (typeof muatMember === 'function') await muatMember();
+    if (typeof muatOpsiPenggunaMember === 'function') await muatOpsiPenggunaMember();
 });
 
 function editUser(id) {
     const u = cachedUsers.find(x => x.idPengguna === id);
-    if (!u) return;
+    if (!u || u.role === 'ADMIN') return;
     document.getElementById('judulFormUser').textContent = 'Ubah Akun: ' + u.username;
     document.getElementById('userId').value = u.idPengguna;
     document.getElementById('userUsername').value = u.username;
@@ -391,12 +473,14 @@ function editUser(id) {
     document.getElementById('userHp').value = u.noHp;
     document.getElementById('userInfo').value = u.infoKhusus;
     document.getElementById('userAktif').value = u.aktif ? 'true' : 'false';
+    toggleExtraUserMember();
 }
 
 function resetFormUser() {
-    document.getElementById('judulFormUser').textContent = 'Tambah Akun Pengguna / Petugas';
+    document.getElementById('judulFormUser').textContent = 'Daftarkan Akun Baru (Petugas / Member)';
     document.getElementById('formUser').reset();
     document.getElementById('userId').value = '';
+    toggleExtraUserMember();
 }
 
 async function hapusUser(id) {

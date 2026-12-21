@@ -5,20 +5,31 @@ import id.resipark.exception.AuthException;
 import id.resipark.exception.DataNotFoundException;
 import id.resipark.exception.DuplicateDataException;
 import id.resipark.exception.ValidationException;
+import id.resipark.model.Member;
+import id.resipark.model.MemberCard;
 import id.resipark.model.Pengguna;
+import id.resipark.model.Petugas;
 import id.resipark.service.AuthService;
+import id.resipark.service.MemberService;
 import id.resipark.util.JsonUtil;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Map;
 
 /**
- * HTTP Handler untuk fitur Autentikasi Multi-Role, Manajemen Akun Pengguna/Petugas,
- * serta Ubah Profil & Password (Anggota 1).
+ * HTTP Handler untuk fitur Autentikasi Multi-Role, Registrasi Mandiri (PETUGAS & MEMBER),
+ * Persetujuan Pendaftaran Petugas oleh Admin, Manajemen Akun, serta Ubah Profil & Password.
  */
 public class AuthHandler extends BaseHandler {
+    private final MemberService memberService;
+
     public AuthHandler(AuthService authService) {
+        this(authService, null);
+    }
+
+    public AuthHandler(AuthService authService, MemberService memberService) {
         super(authService);
+        this.memberService = memberService;
     }
 
     @Override
@@ -29,6 +40,8 @@ public class AuthHandler extends BaseHandler {
 
         if ("/api/auth/login".equals(path) && "POST".equals(method)) {
             handleLogin(exchange);
+        } else if ("/api/auth/register".equals(path) && "POST".equals(method)) {
+            handleRegisterMandiri(exchange);
         } else if ("/api/auth/logout".equals(path) && "POST".equals(method)) {
             handleLogout(exchange);
         } else if ("/api/auth/me".equals(path) && "GET".equals(method)) {
@@ -37,10 +50,16 @@ public class AuthHandler extends BaseHandler {
             handleUbahProfil(exchange);
         } else if ("/api/auth/password".equals(path) && "PUT".equals(method)) {
             handleUbahPassword(exchange);
+        } else if ("/api/users/pending".equals(path) && "GET".equals(method)) {
+            handleListPending(exchange);
         } else if ("/api/users".equals(path) && "GET".equals(method)) {
             handleListUsers(exchange);
         } else if ("/api/users".equals(path) && "POST".equals(method)) {
             handleTambahUser(exchange);
+        } else if (path.startsWith("/api/users/") && path.endsWith("/approve") && "POST".equals(method)) {
+            handleSetujuiPetugas(exchange, path);
+        } else if (path.startsWith("/api/users/") && path.endsWith("/reject") && "POST".equals(method)) {
+            handleTolakPetugas(exchange, path);
         } else if (path.startsWith("/api/users/") && "PUT".equals(method)) {
             handleUbahUser(exchange, path);
         } else if (path.startsWith("/api/users/") && "DELETE".equals(method)) {
@@ -61,6 +80,43 @@ public class AuthHandler extends BaseHandler {
         exchange.getResponseHeaders().add("Set-Cookie", "resipark_token=" + token + "; Path=/; HttpOnly");
         String dataJson = "{\"token\":" + JsonUtil.quote(token) + ",\"user\":" + penggunaToJson(user) + "}";
         kirimSukses(exchange, 200, dataJson, "Login berhasil sebagai " + user.getRole() + ".");
+    }
+
+    private void handleRegisterMandiri(HttpExchange exchange)
+            throws IOException, ValidationException, DuplicateDataException {
+        Map<String, String> body = bacaBody(exchange);
+        Pengguna saved = authService.registerMandiri(
+                body.get("username"),
+                body.get("password"),
+                body.get("namaLengkap"),
+                body.get("role"),
+                body.getOrDefault("noHp", "-"),
+                body.getOrDefault("infoKhusus", "")
+        );
+
+        String pesan;
+        String kartuJson = "null";
+        if (Petugas.ROLE_PETUGAS.equalsIgnoreCase(saved.getRole())) {
+            pesan = "Registrasi PETUGAS berhasil! Akun Anda berstatus MENUNGGU persetujuan Admin sebelum dapat digunakan untuk login.";
+        } else {
+            if (memberService != null) {
+                MemberCard kartu = memberService.tautkanAtauBuatKartuUntukPengguna(
+                        saved.getIdPengguna(),
+                        saved.getNamaLengkap(),
+                        saved.getInfoKhusus(),
+                        saved.getNoHp(),
+                        body.getOrDefault("platNomor", "-"),
+                        body.getOrDefault("jenisKendaraan", "MOTOR")
+                );
+                if (kartu != null) {
+                    kartuJson = MemberHandler.memberToJson(kartu);
+                }
+            }
+            pesan = "Registrasi MEMBER berhasil! Akun Anda langsung aktif dan siap digunakan untuk login.";
+        }
+
+        String dataJson = "{\"user\":" + penggunaToJson(saved) + ",\"memberCard\":" + kartuJson + "}";
+        kirimSukses(exchange, 201, dataJson, pesan);
     }
 
     private void handleLogout(HttpExchange exchange) throws IOException {
@@ -103,15 +159,13 @@ public class AuthHandler extends BaseHandler {
     private void handleListUsers(HttpExchange exchange) throws AuthException, IOException {
         wajibRoleAdmin(exchange);
         ArrayList<Pengguna> list = authService.ambilSemua();
-        StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < list.size(); i++) {
-            if (i > 0) {
-                sb.append(",");
-            }
-            sb.append(penggunaToJson(list.get(i)));
-        }
-        sb.append("]");
-        kirimSukses(exchange, 200, sb.toString(), "Daftar akun pengguna.");
+        kirimSukses(exchange, 200, listPenggunaToJson(list), "Daftar akun pengguna.");
+    }
+
+    private void handleListPending(HttpExchange exchange) throws AuthException, IOException {
+        wajibRoleAdmin(exchange);
+        ArrayList<Pengguna> pending = authService.ambilMenungguPersetujuan();
+        kirimSukses(exchange, 200, listPenggunaToJson(pending), "Daftar pendaftaran petugas menunggu persetujuan.");
     }
 
     private void handleTambahUser(HttpExchange exchange)
@@ -131,7 +185,38 @@ public class AuthHandler extends BaseHandler {
                 body.getOrDefault("infoKhusus", "-")
         );
         Pengguna saved = authService.tambah(baru);
-        kirimSukses(exchange, 201, penggunaToJson(saved), "Akun baru berhasil ditambahkan.");
+
+        if (Member.ROLE_MEMBER.equalsIgnoreCase(saved.getRole()) && memberService != null) {
+            memberService.tautkanAtauBuatKartuUntukPengguna(
+                    saved.getIdPengguna(),
+                    saved.getNamaLengkap(),
+                    saved.getInfoKhusus(),
+                    saved.getNoHp(),
+                    body.getOrDefault("platNomor", "-"),
+                    body.getOrDefault("jenisKendaraan", "MOTOR")
+            );
+        }
+
+        kirimSukses(exchange, 201, penggunaToJson(saved),
+                "Akun " + saved.getRole() + " berhasil didaftarkan Admin dan langsung aktif untuk login.");
+    }
+
+    private void handleSetujuiPetugas(HttpExchange exchange, String path)
+            throws AuthException, ValidationException, DataNotFoundException, IOException {
+        wajibRoleAdmin(exchange);
+        int id = ekstrakIdDariPath(path, "/api/users/");
+        Pengguna updated = authService.setujuiPetugas(id);
+        kirimSukses(exchange, 200, penggunaToJson(updated),
+                "Pendaftaran petugas '" + updated.getUsername() + "' telah DISETUJUI dan aktif.");
+    }
+
+    private void handleTolakPetugas(HttpExchange exchange, String path)
+            throws AuthException, ValidationException, DataNotFoundException, IOException {
+        wajibRoleAdmin(exchange);
+        int id = ekstrakIdDariPath(path, "/api/users/");
+        Pengguna updated = authService.tolakPetugas(id);
+        kirimSukses(exchange, 200, penggunaToJson(updated),
+                "Pendaftaran petugas '" + updated.getUsername() + "' telah DITOLAK.");
     }
 
     private void handleUbahUser(HttpExchange exchange, String path)
@@ -166,6 +251,16 @@ public class AuthHandler extends BaseHandler {
         kirimSukses(exchange, 200, "null", "Akun pengguna berhasil dihapus.");
     }
 
+    private String listPenggunaToJson(ArrayList<Pengguna> list) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) sb.append(",");
+            sb.append(penggunaToJson(list.get(i)));
+        }
+        sb.append("]");
+        return sb.toString();
+    }
+
     public static String penggunaToJson(Pengguna p) {
         return "{"
                 + "\"idPengguna\":" + p.getIdPengguna() + ","
@@ -175,6 +270,7 @@ public class AuthHandler extends BaseHandler {
                 + "\"noHp\":" + JsonUtil.quote(p.getNoHp()) + ","
                 + "\"infoKhusus\":" + JsonUtil.quote(p.getInfoKhusus()) + ","
                 + "\"aktif\":" + p.isAktif() + ","
+                + "\"statusPersetujuan\":" + JsonUtil.quote(p.getStatusPersetujuan()) + ","
                 + "\"bolehKelolaAkun\":" + p.bolehKelolaAkun() + ","
                 + "\"bolehKelolaAreaSlot\":" + p.bolehKelolaAreaSlot()
                 + "}";

@@ -273,3 +273,214 @@ th {
     gap: 6px;
     flex-wrap: wrap;
 }
+
+.badge-AKTIF { background: #dcfce7; color: #166534; }
+.badge-NONAKTIF { background: #e5e7eb; color: #374151; }
+.badge-KEDALUWARSA { background: #fee2e2; color: #991b1b; }
+.badge-SELESAI { background: #dbeafe; color: #1e40af; }
+.badge-MASUK { background: #dcfce7; color: #166534; }
+.badge-KELUAR { background: #fee2e2; color: #991b1b; }
+.badge-TOPUP { background: #dbeafe; color: #1e40af; }
+.badge-PERPANJANGAN { background: #f3e8ff; color: #6b21a8; }
+.badge-PARKIR { background: #fef3c7; color: #92400e; }
+.badge-KOREKSI { background: #e2e8f0; color: #334155; }
+.badge-TUNAI { background: #e2e8f0; color: #1e293b; }
+.badge-QRIS { background: #cffafe; color: #155e75; }
+.badge-TRANSFER { background: #e0e7ff; color: #3730a3; }
+.badge-SALDO_MEMBER { background: #dcfce7; color: #166534; }
+.badge-DISETUJUI { background: #dcfce7; color: #166534; }
+.badge-MENUNGGU { background: #fef3c7; color: #92400e; }
+.badge-DITOLAK { background: #fee2e2; color: #991b1b; }
+
+.btn-info { background: #0284c7; color: #ffffff; }
+.btn-purple { background: #7c3aed; color: #ffffff; }
+.btn-outline {
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+}
+.btn-outline:hover { background: #f8fafc; }
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.subtabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 16px;
+}
+
+.modal-card {
+    background: #ffffff;
+    border-radius: 10px;
+    width: 100%;
+    max-width: 480px;
+    padding: 20px;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+    max-height: 92vh;
+    overflow-y: auto;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.modal-header h3 {
+    margin: 0;
+}
+
+.modal-close {
+    background: transparent;
+    border: none;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    color: #64748b;
+}
+
+.chip-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+.chip-btn {
+    padding: 4px 10px;
+    font-size: 12px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.chip-btn:hover {
+    background: #e0f2fe;
+    border-color: #38bdf8;
+    color: #0c4a6e;
+}
+
+.member-card-visual {
+    background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 65%, #0284c7 100%);
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+}
+
+.member-card-visual.expired {
+    background: linear-gradient(135deg, #450a0a 0%, #991b1b 70%, #dc2626 100%);
+}
+
+.member-card-visual.inactive {
+    background: linear-gradient(135deg, #1f2937 0%, #4b5563 100%);
+}
+
+.member-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    gap: 8px;
+}
+
+.member-card-number {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin: 6px 0 12px;
+}
+
+.member-card-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    font-size: 13px;
+}
+
+.member-card-meta small {
+    display: block;
+    opacity: 0.78;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.chart-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.chart-row {
+    display: grid;
+    grid-template-columns: 100px 1fr 110px;
+    gap: 10px;
+    align-items: center;
+    font-size: 13px;
+}
+
+.chart-track {
+    background: #e5e7eb;
+    border-radius: 999px;
+    height: 16px;
+    overflow: hidden;
+}
+
+.chart-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #2563eb, #0ea5e9);
+    border-radius: 999px;
+    min-width: 2px;
+}
+
+.text-right { text-align: right; }
+.text-success { color: #166534; font-weight: 600; }
+.text-danger { color: #b91c1c; font-weight: 600; }
+.text-muted { color: #6b7280; }
+.print-only { display: none; }
+
+@media print {
+    body { background: #ffffff; }
+    .topbar, .tabs, .no-print, #dbStatusBanner, #globalAlert, .modal-backdrop {
+        display: none !important;
+    }
+    .print-only {
+        display: block !important;
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #1e293b;
+    }
+    .container {
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+    .card {
+        border: 1px solid #cbd5e1;
+        box-shadow: none;
+        break-inside: avoid;
+    }
+}

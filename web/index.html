@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ResiPark (Parkirku) - Login Anggota 1</title>
+    <title>ResiPark (Parkirku) - Login &amp; Registrasi</title>
     <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -15,41 +15,152 @@
     </header>
 
     <main class="container">
-        <div class="card login-box">
-            <h2>Login Multi-Role</h2>
-            <p style="font-size: 14px; color: #4b5563;">
-                Masuk sebagai <strong>Admin</strong>, <strong>Petugas</strong>, atau <strong>Member</strong>.
-            </p>
-            <div id="loginAlert" class="alert hidden"></div>
+        <div class="card login-box" style="max-width: 500px;">
+            <div class="tabs" style="margin-bottom: 14px;">
+                <button type="button" class="tab-btn active" id="tabBtnLogin" style="flex:1;" onclick="gantiModeAuth('login')">Masuk (Login)</button>
+                <button type="button" class="tab-btn" id="tabBtnRegister" style="flex:1;" onclick="gantiModeAuth('register')">Registrasi Akun</button>
+            </div>
 
-            <form id="loginForm">
-                <label for="username">Username</label>
-                <input type="text" id="username" placeholder="Masukkan username" required>
+            <div id="authAlert" class="alert hidden"></div>
 
-                <label for="password">Password</label>
-                <input type="password" id="password" placeholder="Masukkan password" required>
+            <!-- PANEL LOGIN -->
+            <div id="panelLogin">
+                <h2 style="margin-bottom: 6px;">Login Multi-Role</h2>
+                <p style="font-size: 14px; color: #4b5563; margin-top: 0;">
+                    Masuk sebagai <strong>Admin</strong>, <strong>Petugas</strong>, atau <strong>Member</strong> menggunakan akun yang sudah terdaftar.
+                </p>
 
-                <div style="margin-top: 14px;">
-                    <button type="submit" class="btn" style="width: 100%;">Masuk</button>
-                </div>
-            </form>
+                <form id="loginForm">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="Masukkan username" autocomplete="username" required>
 
-            <hr style="margin: 18px 0; border: none; border-top: 1px solid #e5e7eb;">
-            <div style="font-size: 13px; color: #4b5563;">
-                <strong>Akun Demo (Klik untuk isi cepat):</strong>
-                <div class="actions-inline" style="margin-top: 8px;">
-                    <button type="button" class="btn btn-sm" onclick="isiDemo('raka','admin123')">Admin (raka)</button>
-                    <button type="button" class="btn btn-sm btn-secondary" onclick="isiDemo('siti','petugas123')">Petugas (siti)</button>
-                    <button type="button" class="btn btn-sm btn-success" onclick="isiDemo('dina','member123')">Member (dina)</button>
-                </div>
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Masukkan password" autocomplete="current-password" required>
+
+                    <div style="margin-top: 14px;">
+                        <button type="submit" class="btn" style="width: 100%;">Masuk</button>
+                    </div>
+                </form>
+
+                <hr style="margin: 18px 0; border: none; border-top: 1px solid #e5e7eb;">
+                <p style="font-size: 13px; color: #4b5563; margin-bottom: 0; text-align: center;">
+                    Belum punya akun <strong>Petugas</strong> atau <strong>Member</strong>?
+                    <a href="#" onclick="gantiModeAuth('register'); return false;"><strong>Daftar sekarang</strong></a>
+                </p>
+            </div>
+
+            <!-- PANEL REGISTRASI MANDIRI -->
+            <div id="panelRegister" class="hidden">
+                <h2 style="margin-bottom: 6px;">Registrasi Akun Mandiri</h2>
+                <p style="font-size: 13px; color: #4b5563; margin-top: 0;">
+                    Pilih role <strong>Member</strong> atau <strong>Petugas</strong> (registrasi Admin tidak tersedia).
+                </p>
+
+                <form id="registerForm">
+                    <label for="regRole">Daftar Sebagai</label>
+                    <select id="regRole" onchange="ubahInfoRoleRegistrasi()">
+                        <option value="MEMBER">MEMBER (Penghuni Apartemen)</option>
+                        <option value="PETUGAS">PETUGAS (Operasional Parkir)</option>
+                    </select>
+
+                    <div id="regRoleInfo" class="alert alert-info" style="margin-top: 8px; margin-bottom: 6px; font-size: 12.5px;"></div>
+
+                    <div class="form-row">
+                        <div>
+                            <label for="regUsername">Username</label>
+                            <input type="text" id="regUsername" placeholder="Min. 3 karakter, tanpa spasi" required>
+                        </div>
+                        <div>
+                            <label for="regPassword">Password</label>
+                            <input type="password" id="regPassword" placeholder="Min. 4 karakter" required>
+                        </div>
+                    </div>
+
+                    <label for="regNama">Nama Lengkap</label>
+                    <input type="text" id="regNama" placeholder="Nama sesuai identitas" required>
+
+                    <div class="form-row">
+                        <div>
+                            <label for="regHp">No. HP</label>
+                            <input type="text" id="regHp" placeholder="0812...">
+                        </div>
+                        <div>
+                            <label for="regInfo" id="labelRegInfo">Unit Apartemen</label>
+                            <input type="text" id="regInfo" placeholder="Contoh: Unit A-0802" required>
+                        </div>
+                    </div>
+
+                    <!-- Field opsional kendaraan khusus MEMBER -->
+                    <div id="regMemberExtra" class="form-row">
+                        <div>
+                            <label for="regPlat">Plat Nomor (opsional)</label>
+                            <input type="text" id="regPlat" placeholder="Contoh: D 9876 DIN">
+                        </div>
+                        <div>
+                            <label for="regJenis">Jenis Kendaraan</label>
+                            <select id="regJenis">
+                                <option value="MOTOR">MOTOR</option>
+                                <option value="MOBIL">MOBIL</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 14px;">
+                        <button type="submit" class="btn btn-success" style="width: 100%;" id="btnSubmitReg">Daftar Akun</button>
+                    </div>
+                </form>
+
+                <hr style="margin: 18px 0; border: none; border-top: 1px solid #e5e7eb;">
+                <p style="font-size: 13px; color: #4b5563; margin-bottom: 0; text-align: center;">
+                    Sudah memiliki akun?
+                    <a href="#" onclick="gantiModeAuth('login'); return false;"><strong>Kembali ke Login</strong></a>
+                </p>
             </div>
         </div>
     </main>
 
     <script>
-        function isiDemo(user, pass) {
-            document.getElementById('username').value = user;
-            document.getElementById('password').value = pass;
+        function tampilAuthAlert(pesan, tipe = 'error') {
+            const el = document.getElementById('authAlert');
+            el.textContent = pesan;
+            if (tipe === 'success') el.className = 'alert alert-success';
+            else if (tipe === 'info') el.className = 'alert alert-info';
+            else el.className = 'alert alert-error';
+        }
+
+        function gantiModeAuth(mode) {
+            document.getElementById('authAlert').className = 'alert hidden';
+            const isLogin = mode === 'login';
+            document.getElementById('panelLogin').classList.toggle('hidden', !isLogin);
+            document.getElementById('panelRegister').classList.toggle('hidden', isLogin);
+            document.getElementById('tabBtnLogin').classList.toggle('active', isLogin);
+            document.getElementById('tabBtnRegister').classList.toggle('active', !isLogin);
+            if (!isLogin) ubahInfoRoleRegistrasi();
+        }
+
+        function ubahInfoRoleRegistrasi() {
+            const role = document.getElementById('regRole').value;
+            const infoBox = document.getElementById('regRoleInfo');
+            const labelInfo = document.getElementById('labelRegInfo');
+            const inputInfo = document.getElementById('regInfo');
+            const memberExtra = document.getElementById('regMemberExtra');
+            const btn = document.getElementById('btnSubmitReg');
+
+            if (role === 'PETUGAS') {
+                infoBox.textContent = 'Pendaftaran PETUGAS memerlukan persetujuan ADMIN terlebih dahulu sebelum akun bisa digunakan untuk login.';
+                labelInfo.textContent = 'Shift Kerja (opsional)';
+                inputInfo.placeholder = 'Contoh: Shift Pagi (07:00-15:00)';
+                inputInfo.required = false;
+                memberExtra.classList.add('hidden');
+                btn.textContent = 'Ajukan Pendaftaran Petugas';
+            } else {
+                infoBox.textContent = 'Akun MEMBER langsung aktif setelah mendaftar dan otomatis ditautkan/dibuatkan kartu member.';
+                labelInfo.textContent = 'Unit Apartemen';
+                inputInfo.placeholder = 'Contoh: Unit A-0802';
+                inputInfo.required = true;
+                memberExtra.classList.remove('hidden');
+                btn.textContent = 'Daftar Akun Member';
+            }
         }
 
         const existingToken = localStorage.getItem('resipark_token');
@@ -59,6 +170,8 @@
                 .then(res => {
                     if (res.sukses) {
                         window.location.href = '/dashboard.html';
+                    } else {
+                        localStorage.removeItem('resipark_token');
                     }
                 })
                 .catch(() => {});
@@ -66,10 +179,9 @@
 
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const alertEl = document.getElementById('loginAlert');
-            alertEl.className = 'alert hidden';
+            document.getElementById('authAlert').className = 'alert hidden';
 
-            const username = document.getElementById('username').value;
+            const username = document.getElementById('username').value.trim();
             const password = document.getElementById('password').value;
 
             try {
@@ -80,17 +192,61 @@
                 });
                 const res = await resp.json();
                 if (!res.sukses) {
-                    alertEl.textContent = res.pesan;
-                    alertEl.className = 'alert alert-error';
+                    tampilAuthAlert(res.pesan, 'error');
                     return;
                 }
                 localStorage.setItem('resipark_token', res.data.token);
                 window.location.href = '/dashboard.html';
             } catch (err) {
-                alertEl.textContent = 'Gagal terhubung ke server: ' + err.message;
-                alertEl.className = 'alert alert-error';
+                tampilAuthAlert('Gagal terhubung ke server: ' + err.message, 'error');
             }
         });
+
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            document.getElementById('authAlert').className = 'alert hidden';
+
+            const role = document.getElementById('regRole').value;
+            const payload = {
+                role,
+                username: document.getElementById('regUsername').value.trim(),
+                password: document.getElementById('regPassword').value,
+                namaLengkap: document.getElementById('regNama').value.trim(),
+                noHp: document.getElementById('regHp').value.trim() || '-',
+                infoKhusus: document.getElementById('regInfo').value.trim(),
+                platNomor: document.getElementById('regPlat').value.trim(),
+                jenisKendaraan: document.getElementById('regJenis').value
+            };
+
+            try {
+                const resp = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const res = await resp.json();
+                if (!res.sukses) {
+                    tampilAuthAlert(res.pesan, 'error');
+                    return;
+                }
+
+                const registeredUser = payload.username;
+                document.getElementById('registerForm').reset();
+                ubahInfoRoleRegistrasi();
+
+                if (role === 'PETUGAS') {
+                    tampilAuthAlert(res.pesan, 'info');
+                } else {
+                    gantiModeAuth('login');
+                    document.getElementById('username').value = registeredUser;
+                    tampilAuthAlert(res.pesan, 'success');
+                }
+            } catch (err) {
+                tampilAuthAlert('Gagal terhubung ke server: ' + err.message, 'error');
+            }
+        });
+
+        ubahInfoRoleRegistrasi();
     </script>
 </body>
 </html>

@@ -1,88 +1,83 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ResiPark (Parkirku) - Login &amp; Registrasi</title>
-    <link rel="stylesheet" href="/styles.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ResiPark | Parkir Apartemen</title>
+    <link rel="stylesheet" href="landing.css">
 </head>
 <body>
-    <header class="topbar">
-        <h1>ResiPark (Parkirku) — Sistem Parkir Apartemen</h1>
-        <div class="topbar-right">
-            <a href="/cari-slot.html" class="btn btn-success btn-sm">Cari Slot Real-Time (Publik)</a>
+    <header>
+        <div class="wrap navbar">
+            <div class="rp-brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+                <rect width="36" height="36" rx="10" fill="#234fda"/>
+                <path d="M11 27V9h9a6 6 0 1 1 0 12h-9" stroke="white" stroke-width="4" fill="none" stroke-linejoin="round"/>
+                <path d="M20 27h6" stroke="#95e5ff" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+            <strong>Resi<span>Park</span></strong>
+            </div>
+            <nav aria-label="Layanan parkir publik">
+                <a href="/cek-tiket.html"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6z M15 5v2m0 4v2m0 4v2"/></svg>Cek E-Ticket</a>
+                <a href="/cari-slot.html"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>Cari Slot</a>
+            </nav>
         </div>
     </header>
-
-    <main class="container">
-        <div class="card login-box" style="max-width: 500px;">
-            <div class="tabs" style="margin-bottom: 14px;">
-                <button type="button" class="tab-btn active" id="tabBtnLogin" style="flex:1;" onclick="gantiModeAuth('login')">Masuk (Login)</button>
-                <button type="button" class="tab-btn" id="tabBtnRegister" style="flex:1;" onclick="gantiModeAuth('register')">Registrasi Akun</button>
-            </div>
-
-            <div id="authAlert" class="alert hidden"></div>
-
-            <!-- PANEL LOGIN -->
-            <div id="panelLogin">
-                <h2 style="margin-bottom: 6px;">Login Multi-Role</h2>
-                <p style="font-size: 14px; color: #4b5563; margin-top: 0;">
-                    Masuk sebagai <strong>Admin</strong>, <strong>Petugas</strong>, atau <strong>Member</strong> menggunakan akun yang sudah terdaftar.
-                </p>
-
-                <form id="loginForm">
-                    <label for="username">Username</label>
-                    <input type="text" id="username" placeholder="Masukkan username" autocomplete="username" required>
-
-                    <label for="password">Password</label>
-                    <input type="password" id="password" placeholder="Masukkan password" autocomplete="current-password" required>
-
-                    <div style="margin-top: 14px;">
-                        <button type="submit" class="btn" style="width: 100%;">Masuk</button>
-                    </div>
-                </form>
-
-                <hr style="margin: 18px 0; border: none; border-top: 1px solid #e5e7eb;">
-                <p style="font-size: 13px; color: #4b5563; margin-bottom: 0; text-align: center;">
-                    Belum punya akun <strong>Petugas</strong> atau <strong>Member</strong>?
-                    <a href="#" onclick="gantiModeAuth('register'); return false;"><strong>Daftar sekarang</strong></a>
-                </p>
-            </div>
-
-            <!-- PANEL REGISTRASI MANDIRI -->
-            <div id="panelRegister" class="hidden">
-                <h2 style="margin-bottom: 6px;">Registrasi Akun Mandiri</h2>
-                <p style="font-size: 13px; color: #4b5563; margin-top: 0;">
-                    Pilih role <strong>Member</strong> atau <strong>Petugas</strong> (registrasi Admin tidak tersedia).
-                </p>
-
-                <form id="registerForm">
-                    <label for="regRole">Daftar Sebagai</label>
+    <main>
+        <div class="wrap layout">
+            <section class="intro">
+                <h1>Parkir apartemen<br><span>jadi lebih mudah.</span></h1>
+                <p>Cari slot yang tersedia dan cek tagihan parkir langsung dari sini, tanpa perlu masuk.</p>
+            </section>
+            <section class="auth" aria-label="Akun ResiPark">
+                <div id="authAlert" role="status" class="alert hidden"></div>
+                <div id="panelLogin">
+                    <h2 tabindex="-1">Selamat datang!</h2>
+                    <p>Masuk ke akun ResiPark kamu.</p>
+                    <form id="loginForm">
+                        <label for="username">Username</label>
+                        <div class="field">
+                            <svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-1a7.5 6 0 0 1 15 0v1"/></svg>
+                            <input type="text" id="username" placeholder="Masukkan username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                        </div>
+                        <label for="password">Kata sandi</label>
+                        <div class="field">
+                            <svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>
+                            <input type="password" id="password" placeholder="Masukkan kata sandi" autocomplete="current-password" required>
+                            <button type="button" class="peek" aria-controls="password" aria-label="Tampilkan kata sandi"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m3 3 18 18"/></svg></button>
+                        </div>
+                        <button type="submit" class="primary">Masuk <svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+                    </form>
+                    <div class="switch">Belum punya akun? <button type="button" id="tabBtnRegister" onclick="gantiModeAuth('register')">Daftar sekarang</button></div>
+                </div>
+                <div id="panelRegister" class="hidden">
+                    <h2 tabindex="-1">Buat akun ResiPark</h2>
+                    <form id="registerForm">
+                    <label for="regRole">Daftar sebagai</label>
                     <select id="regRole" onchange="ubahInfoRoleRegistrasi()">
-                        <option value="MEMBER">MEMBER (Penghuni Apartemen)</option>
-                        <option value="PETUGAS">PETUGAS (Operasional Parkir)</option>
+                        <option value="MEMBER">Member (penghuni apartemen)</option>
+                        <option value="PETUGAS">Petugas (operasional parkir)</option>
                     </select>
 
-                    <div id="regRoleInfo" class="alert alert-info" style="margin-top: 8px; margin-bottom: 6px; font-size: 12.5px;"></div>
+                    <div id="regRoleInfo" class="alert alert-info"></div>
 
                     <div class="form-row">
                         <div>
                             <label for="regUsername">Username</label>
-                            <input type="text" id="regUsername" placeholder="Min. 3 karakter, tanpa spasi" required>
+                            <input type="text" id="regUsername" autocomplete="username" placeholder="Min. 3 karakter, tanpa spasi" required>
                         </div>
                         <div>
-                            <label for="regPassword">Password</label>
-                            <input type="password" id="regPassword" placeholder="Min. 4 karakter" required>
+                            <label for="regPassword">Kata sandi</label>
+                            <div class="field"><input type="password" id="regPassword" autocomplete="new-password" placeholder="Min. 4 karakter" required><button type="button" class="peek" aria-controls="regPassword" aria-label="Tampilkan kata sandi"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m3 3 18 18"/></svg></button></div>
                         </div>
                     </div>
 
-                    <label for="regNama">Nama Lengkap</label>
-                    <input type="text" id="regNama" placeholder="Nama sesuai identitas" required>
+                    <label for="regNama">Nama lengkap</label>
+                    <input type="text" id="regNama" autocomplete="name" placeholder="Nama sesuai identitas" required>
 
                     <div class="form-row">
                         <div>
                             <label for="regHp">No. HP</label>
-                            <input type="text" id="regHp" placeholder="0812...">
+                            <input type="tel" autocomplete="tel" id="regHp" placeholder="0812...">
                         </div>
                         <div>
                             <label for="regInfo" id="labelRegInfo">Unit Apartemen</label>
@@ -93,11 +88,11 @@
                     <!-- Field opsional kendaraan khusus MEMBER -->
                     <div id="regMemberExtra" class="form-row">
                         <div>
-                            <label for="regPlat">Plat Nomor (opsional)</label>
+                            <label for="regPlat">Plat nomor (opsional)</label>
                             <input type="text" id="regPlat" placeholder="Contoh: D 9876 DIN">
                         </div>
                         <div>
-                            <label for="regJenis">Jenis Kendaraan</label>
+                            <label for="regJenis">Jenis kendaraan</label>
                             <select id="regJenis">
                                 <option value="MOTOR">MOTOR</option>
                                 <option value="MOBIL">MOBIL</option>
@@ -105,20 +100,15 @@
                         </div>
                     </div>
 
-                    <div style="margin-top: 14px;">
-                        <button type="submit" class="btn btn-success" style="width: 100%;" id="btnSubmitReg">Daftar Akun</button>
+                    <div>
+                        <button type="submit" class="primary" id="btnSubmitReg">Daftar Akun</button>
                     </div>
                 </form>
-
-                <hr style="margin: 18px 0; border: none; border-top: 1px solid #e5e7eb;">
-                <p style="font-size: 13px; color: #4b5563; margin-bottom: 0; text-align: center;">
-                    Sudah memiliki akun?
-                    <a href="#" onclick="gantiModeAuth('login'); return false;"><strong>Kembali ke Login</strong></a>
-                </p>
-            </div>
+                    <div class="switch">Sudah punya akun? <button type="button" id="tabBtnLogin" onclick="gantiModeAuth('login')">Masuk</button></div>
+                </div>
+            </section>
         </div>
     </main>
-
     <script>
         function tampilAuthAlert(pesan, tipe = 'error') {
             const el = document.getElementById('authAlert');
@@ -126,6 +116,7 @@
             if (tipe === 'success') el.className = 'alert alert-success';
             else if (tipe === 'info') el.className = 'alert alert-info';
             else el.className = 'alert alert-error';
+            el.scrollIntoView({block: 'nearest'});
         }
 
         function gantiModeAuth(mode) {
@@ -133,9 +124,11 @@
             const isLogin = mode === 'login';
             document.getElementById('panelLogin').classList.toggle('hidden', !isLogin);
             document.getElementById('panelRegister').classList.toggle('hidden', isLogin);
-            document.getElementById('tabBtnLogin').classList.toggle('active', isLogin);
-            document.getElementById('tabBtnRegister').classList.toggle('active', !isLogin);
+            document.querySelector('.auth').classList.toggle('enroll', !isLogin);
             if (!isLogin) ubahInfoRoleRegistrasi();
+            document.querySelectorAll('.peek').forEach(btn => setPasswordVisible(btn, false));
+            document.querySelector(isLogin ? '#panelLogin h2' : '#panelRegister h2').focus({preventScroll: true});
+            window.scrollTo(0, 0);
         }
 
         function ubahInfoRoleRegistrasi() {
@@ -147,21 +140,32 @@
             const btn = document.getElementById('btnSubmitReg');
 
             if (role === 'PETUGAS') {
-                infoBox.textContent = 'Pendaftaran PETUGAS memerlukan persetujuan ADMIN terlebih dahulu sebelum akun bisa digunakan untuk login.';
-                labelInfo.textContent = 'Shift Kerja (opsional)';
+                infoBox.textContent = 'Kamu bisa masuk setelah admin menyetujui pendaftaran petugas.';
+                labelInfo.textContent = 'Shift kerja (opsional)';
                 inputInfo.placeholder = 'Contoh: Shift Pagi (07:00-15:00)';
                 inputInfo.required = false;
                 memberExtra.classList.add('hidden');
-                btn.textContent = 'Ajukan Pendaftaran Petugas';
+                btn.textContent = 'Ajukan pendaftaran petugas';
             } else {
-                infoBox.textContent = 'Akun MEMBER langsung aktif setelah mendaftar dan otomatis ditautkan/dibuatkan kartu member.';
-                labelInfo.textContent = 'Unit Apartemen';
+                infoBox.textContent = 'Akun langsung aktif setelah mendaftar. Kartu member akan terhubung secara otomatis.';
+                labelInfo.textContent = 'Unit apartemen';
                 inputInfo.placeholder = 'Contoh: Unit A-0802';
                 inputInfo.required = true;
                 memberExtra.classList.remove('hidden');
-                btn.textContent = 'Daftar Akun Member';
+                btn.textContent = 'Daftar sebagai member';
             }
         }
+
+        function setPasswordVisible(button, visible) {
+            const field = document.getElementById(button.getAttribute('aria-controls'));
+            field.type = visible ? 'text' : 'password';
+            button.classList.toggle('showing', visible);
+            button.setAttribute('aria-label', visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+        }
+
+        document.querySelectorAll('.peek').forEach(button => {
+            button.addEventListener('click', () => setPasswordVisible(button, !button.classList.contains('showing')));
+        });
 
         const existingToken = localStorage.getItem('resipark_token');
         if (existingToken) {

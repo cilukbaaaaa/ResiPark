@@ -42,16 +42,68 @@ function formatRupiah(nilai) {
     return 'Rp' + Number(nilai || 0).toLocaleString('id-ID');
 }
 
+// Panel tetap di desktop, menjadi laci di layar kecil.
+const menuSamping = (() => {
+    const body = document.body;
+    const menu = document.getElementById('sidebar');
+    const tombol = document.getElementById('menuToggle');
+    const tutupMenu = document.getElementById('menuClose');
+    const lapisan = document.getElementById('menuShade');
+    const kecil = window.matchMedia('(max-width: 900px)');
+    const halaman = [document.querySelector('.rp-header'), document.getElementById('konten')];
+
+    function tampil(buka) {
+        const laci = kecil.matches && buka;
+        body.classList.toggle('rp-open', laci);
+        menu.inert = kecil.matches && !buka;
+        lapisan.hidden = !laci;
+        halaman.forEach(el => el.inert = laci);
+        const lebar = kecil.matches ? laci : !body.classList.contains('rp-compact');
+        tombol.setAttribute('aria-expanded', String(lebar));
+        tombol.title = kecil.matches ? 'Buka menu' : (lebar ? 'Ringkas menu' : 'Perluas menu');
+        tombol.setAttribute('aria-label', tombol.title);
+        if (laci) tutupMenu.focus();
+    }
+
+    function tutup() {
+        if (!body.classList.contains('rp-open')) return;
+        tampil(false);
+        tombol.focus({preventScroll: true});
+    }
+
+    tombol.onclick = () => {
+        if (!kecil.matches) body.classList.toggle('rp-compact');
+        tampil(true);
+    };
+    tutupMenu.onclick = lapisan.onclick = tutup;
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') tutup();
+    });
+    kecil.addEventListener('change', () => tampil(false));
+    tampil(false);
+    return {tutup};
+})();
+
 function bukaTab(tabId, btnEl) {
-    ['tabDashboard', 'tabAreaSlot', 'tabMember', 'tabSaldoMutasi', 'tabLaporan', 'tabMemberSaya', 'tabAkun', 'tabProfil'].forEach(id => {
+    ['tabGate','tabKendaraan','tabTarif', 'tabDashboard', 'tabAreaSlot', 'tabMember', 'tabSaldoMutasi', 'tabLaporan', 'tabMemberSaya', 'tabAkun', 'tabProfil'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
     });
+    if(tabId==='tabGate') muatDataGate();
+    if(tabId==='tabKendaraan') muatDataKendaraanDanInsiden();
+    if(tabId==='tabTarif') kasir.muatTarif();
     const target = document.getElementById(tabId);
     if (target) target.classList.remove('hidden');
 
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    if (btnEl) btnEl.classList.add('active');
+    document.querySelectorAll('#sidebar .tab-btn').forEach(button => {
+        const aktif = button === btnEl;
+        button.classList.toggle('active', aktif);
+        if (aktif) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+    });
+    menuSamping.tutup();
+    window.scrollTo(0, 0);
+    document.getElementById('konten').focus({preventScroll: true});
 
     if (tabId === 'tabDashboard') muatDashboard();
     if (tabId === 'tabAreaSlot') muatAreaDanSlot();
@@ -72,6 +124,11 @@ async function inisialisasi() {
     const me = await apiFetch('/api/auth/me');
     if (!me.sukses) return;
     currentUser = me.data;
+    if(currentUser.bolehKelolaAreaSlot){
+        document.getElementById('btnTabGate').classList.remove('hidden');
+        document.getElementById('btnTabKendaraan').classList.remove('hidden');
+    }
+    if(currentUser.bolehKelolaAkun) document.getElementById('btnTabTarif').classList.remove('hidden');
 
     document.getElementById('userBadge').innerHTML =
         `<strong>${escapeHtml(currentUser.namaLengkap)}</strong> <span class="badge badge-${currentUser.role}">${currentUser.role}</span>`;
@@ -93,6 +150,7 @@ async function inisialisasi() {
         }
     }
 
+    document.getElementById("sidebar").classList.add("siap");
     isiFormProfil();
     await muatDashboard();
     if (currentUser.bolehKelolaAreaSlot) {
@@ -122,9 +180,6 @@ async function muatDashboard() {
     const res = await apiFetch('/api/dashboard');
     if (!res.sukses) return;
     const d = res.data;
-
-    const banner = document.getElementById('dbStatusBanner');
-    banner.textContent = 'Status Penyimpanan: ' + d.statusDatabase;
 
     document.getElementById('statTotalSlot').textContent = d.ringkasanSlot.total;
     document.getElementById('statTersedia').textContent = d.ringkasanSlot.tersedia;
@@ -529,4 +584,4 @@ document.getElementById('formPassword').addEventListener('submit', async (e) => 
     tampilkanPesan(res.pesan);
 });
 
-inisialisasi();
+document.addEventListener("DOMContentLoaded", inisialisasi);

@@ -1,0 +1,126 @@
+/* Navigasi utama pada dashboard. Tab halaman saldo tetap memakai styles.css. */
+.rp-dashboard {
+    --rail: 258px;
+    --header: 68px;
+    --blue: #234fda;
+    --line: #e1e7f0;
+    --ink: #17243f;
+    --muted: #52627c;
+    background: #f5f7fb;
+    color: var(--ink);
+}
+.rp-icon { display:block; width:20px; height:20px; flex:none }
+.rp-dashboard :is(a,button,summary):focus-visible {outline:3px solid #6799fc; outline-offset:2px}
+#sidebar {
+    position:fixed; inset:0 auto 0 0; width:var(--rail); z-index:60;
+    background:#fff; border-right:1px solid var(--line); display:flex; flex-direction:column;
+    overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin;
+}
+.rp-brand,.rp-header {display:flex;align-items:center;height:var(--header);background:white; border-bottom:1px solid var(--line)}
+.rp-brand {padding:0 21px;gap:11px;flex:none;position:sticky;top:0;z-index:1}
+.rp-brand strong {font-size:23px;letter-spacing:-.8px;font-weight:780}
+.rp-brand span {color:var(--blue)}
+.rp-nav {padding:0 13px 18px;flex:1}
+.rp-group {display:grid;gap:4px;margin-top:22px}
+.rp-group:has(.tab-btn):not(:has(.tab-btn:not(.hidden))) {display:none}
+.rp-group p {color:#718199;letter-spacing:1.35px;font-size:10.5px;font-weight:750;text-transform:uppercase;margin:0 0 5px 12px}
+#sidebar:not(.siap) :is(.rp-nav,.rp-bottom) {visibility:hidden}
+#sidebar .tab-btn,.rp-logout {
+    display:flex;align-items:center;gap:11px;min-height:43px;width:100%;padding:10px 11px;
+    border:none;border-radius:9px;background:transparent;color:#40506b;
+    font-size:13.5px;text-align:left;font-weight:550;line-height:1.35;cursor:pointer;
+}
+#sidebar .tab-btn:hover, .rp-toggle:hover, .rp-shortcuts a:hover {background:#eef3ff;color:#1644cc;text-decoration:none}
+#sidebar .tab-btn.active {background:var(--blue);color:#fff;box-shadow:0 3px 7px #1c4bd41f;font-weight:650}
+.rp-bottom {border-top:1px solid var(--line);padding:12px 13px 16px;display:grid;gap:4px}
+.rp-logout {color:#be343e}
+.rp-logout:hover {background:#fef0f1}
+.rp-header {position:sticky; top:0;z-index:30;padding:0 26px 0 18px;margin-left:var(--rail);gap:14px}
+.rp-toggle {display:grid;place-items:center;width:38px;height:38px;flex:none;border:none;background:transparent;border-radius:8px;cursor:pointer;color:var(--muted)}
+#menuClose {display:none;margin-left:auto}
+.rp-header h1 {margin:0;font-size:16px;letter-spacing:-.3px}
+.rp-shortcuts {margin-left:auto;display:flex;gap:4px}
+.rp-shortcuts a {display:flex;align-items:center;gap:6px;font-size:13px;font-weight:550;color:var(--muted);padding:9px;border-radius:7px}
+.rp-shortcuts .rp-icon {width:17px;height:17px}
+#userBadge {display:flex;align-items:center;gap:9px;font-size:13px;border-left:1px solid var(--line);padding-left:18px;min-width:0}
+#userBadge strong {max-width:175px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#userBadge .badge {font-size:10px;letter-spacing:.4px}
+#konten {max-width:none;min-width:0; margin:0 0 0 var(--rail); padding:18px clamp(18px,2vw,36px) 36px;outline:none}
+#konten>section {max-width:1480px;margin:0 auto;scroll-margin-top:calc(var(--header) + 12px)}
+#konten :is(h2,h3) {letter-spacing:-.35px}
+#konten h2 {font-size:clamp(20px,1.7vw,26px)}
+#konten h3 {font-size:17px}
+#konten :is(.grid-2,.grid-4,.form-row)>* {min-width:0}
+#konten :is(input,select,textarea,button,form,.actions-inline) {max-width:100%}
+#konten :is(form,button,input,select,.card) {scroll-margin-top:calc(var(--header) + 14px)}
+#konten :is(.stat-card,.card) {border-radius:11px}
+#konten .table-wrap {overscroll-behavior-x:contain}
+#konten .table-wrap table {white-space:normal}
+#tabDashboard>div:first-child {gap:10px;flex-wrap:wrap}
+@media screen and (min-width:901px) {
+    .rp-compact {--rail:76px}
+    .rp-compact .rp-brand {padding:0;justify-content:center}
+    .rp-compact .rp-group+.rp-group {border-top:1px solid var(--line);padding-top:15px;margin-top:15px}
+    .rp-compact #sidebar :is(.rp-group p,.tab-btn span,.rp-brand strong,.rp-logout span) {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+    .rp-compact #sidebar :is(.tab-btn,.rp-logout) {justify-content:center;padding:11px}
+}
+@media screen and (max-width:1280px) {
+    .rp-header h1 {display:none}
+    .rp-shortcuts {margin-left:0}
+    #userBadge {margin-left:auto}
+}
+@media screen and (max-width:1030px) {
+    .rp-header {padding:0 15px;gap:7px}
+    .rp-shortcuts a {font-size:12px;padding:8px 6px}
+    #userBadge {padding-left:10px}
+    #userBadge strong {max-width:110px}
+}
+@media screen and (max-width:900px) {
+    .rp-dashboard {--rail:0px;--header:58px}
+    #sidebar {width:min(284px,89vw);visibility:hidden;transform:translateX(-100%);box-shadow:10px 0 35px #0e1d3720}
+    .rp-open #sidebar {visibility:visible;transform:none}
+    #menuClose {display:grid}
+    #menuShade {position:fixed;inset:0;background:rgba(17,31,54,.46);z-index:50}
+    body.rp-open {overflow:hidden}
+    #konten {padding:14px}
+    .rp-bottom {padding-bottom:max(14px,env(safe-area-inset-bottom))}
+}
+@media screen and (max-width:715px) {
+    .rp-header {padding:0 10px}
+    .rp-header h1 {display:block;font-size:0}
+    .rp-header h1::before {content:"ResiPark";font-size:18px;color:var(--blue);letter-spacing:-.5px}
+    .rp-shortcuts {margin-left:auto;gap:0}
+    .rp-shortcuts a {padding:10px}
+    .rp-shortcuts a span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .rp-shortcuts .rp-icon {width:19px;height:19px}
+    #userBadge {margin-left:0}
+    #userBadge strong {display:none}
+    #konten .grid-2 {grid-template-columns:minmax(0,1fr)}
+    #konten .grid-4 {grid-template-columns:repeat(2,minmax(0,1fr))}
+    #konten .stat-card {padding:12px;overflow-wrap:anywhere}
+    #konten .stat-value {font-size:21px}
+    #konten .stat-label {font-size:12px}
+    #konten :is(.actions-inline,.subtabs) {flex-wrap:wrap}
+}
+@media screen and (max-width:380px) {
+    #userBadge {display:none}
+    #konten .form-row {grid-template-columns:minmax(0,1fr)}
+}
+@media screen and (max-height:765px) {
+    .rp-group {margin-top:15px;gap:3px}
+    .rp-group p {margin-bottom:3px}
+    #sidebar .tab-btn,.rp-logout {min-height:40px;padding-block:8px}
+    .rp-nav {padding-bottom:12px}
+    .rp-bottom {padding-block:9px;gap:2px}
+}
+@media screen and (max-height:680px) and (min-width:901px) {
+    .rp-dashboard {--header:56px}
+    .rp-group {margin-top:10px;gap:2px}
+    #sidebar .tab-btn,.rp-logout {min-height:36px;padding-block:6px}
+}
+@media print {
+    #sidebar,.rp-header,#menuShade {display:none!important}
+    #konten {margin:0;padding:0;max-width:none}
+}
+
+

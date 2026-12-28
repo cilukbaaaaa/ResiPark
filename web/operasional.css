@@ -1,0 +1,172 @@
+[hidden],#kasCetak{display:none!important}
+.kas-publik{max-width:540px;margin:5vh auto}
+.kas-publik>.card{padding:clamp(18px,4vw,32px);border-top:4px solid #2563eb}
+.kas-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.kas-aksi,.input-group,.kas-centang{display:flex;gap:10px;align-items:center;margin:12px 0}
+.input-group>input{min-width:0;flex:1}
+.kas-centang input,#tabGate input[type=checkbox]{width:18px;height:18px;flex:none}
+.kas-lebar{width:100%;margin-top:14px}
+#kasPesan,#tarifPesan,#kasError{font-size:14px;font-weight:600;color:#17428c;overflow-wrap:anywhere}
+#kasPesan:not(:empty),#tarifPesan:not(:empty),#kasError:not(:empty){padding:10px 12px;background:#eff6ff;margin:12px 0;border-radius:6px}
+#kasError:not(:empty){color:#991b1b;background:#fef2f2}
+.kas-slip{margin:14px 0 6px;padding:18px;background:#f8fafc;border:1px solid #dbe4ef;border-radius:12px}
+.kas-slip hr{border:0;border-top:1px dashed #b8c7d9}
+.kas-slip h3{margin:8px 0;font-size:18px;overflow-wrap:anywhere}
+.kas-slip p{font-size:13px;color:#475569;margin-bottom:0}
+.kas-cap,.kas-baris{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.kas-baris{padding:5px 0;font-size:14px;color:#475569;flex-wrap:wrap}
+.kas-baris b{color:#172b46;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kas-cap{color:#1454a6;font-size:19px}
+.kas-cap span{font-size:11px;letter-spacing:.08em;color:#065f46;background:#d1fae5;border-radius:20px;padding:4px 9px}
+.kas-total .kas-baris{margin-top:7px;padding:12px 0;border-top:1px solid #dbe4ef;font-size:18px;font-weight:700}
+#kasQR{text-align:center}
+#kasSim{padding:12px;margin-top:12px;background:#f8fafc}
+#kasBayar label{margin-top:12px}
+@media(max-width:720px){.kas-grid{grid-template-columns:1fr}}
+@media print{
+body.cetak-kasir>:not(#kasCetak){display:none!important}
+body.cetak-kasir #kasCetak{display:block!important;max-width:98mm;margin:auto;break-inside:avoid}
+#kasCetak .kas-slip{background:white;border:none;padding:0}
+}
+
+.plate-input {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: var(--radius-sm);
+    background: var(--danger-soft);
+    border: 1px solid var(--danger-border);
+    font-size: 13px;
+    color: #991b1b;
+}
+
+.checkbox-row input[type="checkbox"] {
+    width: auto;
+    margin: 0;
+}
+.alert-warning { background: var(--warning-soft); color: #92400e; border: 1px solid var(--warning-border); }
+.mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+}
+
+.muted {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.ticket-card {
+    margin-top: 16px;
+    border: 1.5px dashed #93c5fd;
+    background: #f8fbff;
+    border-radius: var(--radius-md);
+    padding: 16px;
+}
+
+.ticket-layout {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+
+.ticket-info {
+    flex: 1;
+    min-width: 200px;
+}
+
+.ticket-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--primary);
+    margin: 4px 0 10px;
+}
+
+.ticket-kv {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(110px, 1fr));
+    gap: 8px 14px;
+    font-size: 13px;
+}
+
+.ticket-kv small {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.ticket-kv strong {
+    font-weight: 700;
+    color: var(--text);
+}
+
+.qr-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.qr-box small {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+.toolbar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.toolbar input, .toolbar select {
+    width: auto;
+    min-width: 160px;
+    flex: 1;
+}
+#tabGate,#tabKendaraan,#ticketModal{--text:#16263d;--text-muted:#596c84;--border:#d5e0ed;--primary:#1e54a1;--radius-sm:8px;--radius-md:12px;--danger-soft:#fff1f2;--danger-border:#fecaca}
+.page-header,.card-header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.page-header{margin:22px 0 14px}
+.page-header h2,.page-header p{margin:4px 0}
+.page-header p{font-size:14px;color:#475569}
+#tabGate .grid-2,#tabKendaraan .grid-2{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+#tabGate .card,#tabKendaraan .card{min-width:0}
+#tabGate .actions-inline{flex-wrap:wrap}
+.badge-BLACKLIST{background:#fee2e2;color:#991b1b}
+.badge-INSIDEN,.badge-MENGINAP_LAMA{background:#fef3c7;color:#92400e}
+.badge-IZIN_KHUSUS,.badge-DEBIT{background:#dbeafe;color:#1e40af}
+@media(max-width:950px){#tabGate .grid-2,#tabKendaraan .grid-2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.input-group{flex-wrap:wrap}.input-group>input{flex-basis:100%}.ticket-kv{grid-template-columns:repeat(2,minmax(0,1fr))}.ticket-info,.ticket-code{overflow-wrap:anywhere}}
+@media print{
+    body:has(#ticketModal:not(.hidden))>:not(#ticketModal){display:none!important}
+    body #ticketModal:not(.hidden){position:static!important;display:block!important;background:white;padding:0}
+    #ticketModal .modal-card{box-shadow:none;border:0;max-height:none;overflow:visible;width:100%;margin:auto;break-inside:avoid}
+}
+
+.kas-bantuan{padding:12px 16px;border:1px solid #cadcf1;background:#f4f8fe;border-radius:8px;margin:0 0 16px;font-size:14px;color:#334e72}
+.kas-bantuan summary{cursor:pointer;font-weight:650;color:#194481}
+.kas-bantuan p{margin:10px 0 2px}
+#kasSaldo,#kasKembali{display:block;font-size:14px;margin-top:6px}
+#kasKirim:disabled{cursor:not-allowed;background:#758195;color:#fff}
+#tabelSelfRiwayat button{margin-top:5px}
+#tabGate .card-header select,#tabGate .card-header input{max-width:100%}
+#kasHasil .kas-slip p,#isiTiketSaya p{line-height:1.5}
+@media(max-width:600px){#tabGate .card-header .actions-inline{max-width:100%}.kas-slip{padding:12px}}

@@ -460,9 +460,9 @@ async function muatRiwayatParkirMemberAdmin() {
             <td>${escapeHtml(tx.kodeArea)} / <strong>${escapeHtml(tx.kodeSlot)}</strong></td>
             <td><small>${escapeHtml(tx.waktuMasuk)}</small></td>
             <td><small>${escapeHtml(tx.waktuKeluar || '-')}</small></td>
-            <td><span class="badge badge-${escapeHtml(tx.metodeBayar)}">${escapeHtml(tx.metodeBayar)}</span></td>
+            <td><span class="badge badge-${tx.statusTransaksi === 'AKTIF' ? 'MENUNGGU' : escapeHtml(tx.metodeBayar)}">${tx.statusTransaksi === 'AKTIF' ? 'Belum dibayar' : escapeHtml(tx.metodeBayar)}</span></td>
             <td><span class="badge badge-${tx.statusTransaksi === 'AKTIF' ? 'TERISI' : 'SELESAI'}">${escapeHtml(tx.statusTransaksi)}</span></td>
-            <td class="text-right"><strong>${formatRupiah(tx.totalBiaya)}</strong></td>
+            <td class="text-right"><strong>${tx.statusTransaksi === 'AKTIF' ? 'Menunggu Gate OUT' : formatRupiah(tx.totalBiaya)}</strong></td>
         </tr>
     `).join('');
 }
@@ -542,6 +542,7 @@ async function muatLaporanPendapatan() {
     document.getElementById('lapTunai').textContent = formatRupiah(r.pendapatanTunai);
     document.getElementById('lapQris').textContent = formatRupiah(r.pendapatanQris);
     document.getElementById('lapTransfer').textContent = formatRupiah(r.pendapatanTransfer);
+    document.getElementById('lapDebit').textContent = formatRupiah(r.pendapatanDebit);
     document.getElementById('lapSaldoMember').textContent = formatRupiah(r.pendapatanSaldoMember);
 
     // Chart bar pendapatan per periode
@@ -565,7 +566,7 @@ async function muatLaporanPendapatan() {
     // Tabel rekap
     const tbodyRekap = document.getElementById('tabelLapRekap');
     if (rekap.length === 0) {
-        tbodyRekap.innerHTML = '<tr><td colspan="9" class="text-muted">Tidak ada data rekap.</td></tr>';
+        tbodyRekap.innerHTML = '<tr><td colspan="10" class="text-muted">Tidak ada data rekap.</td></tr>';
     } else {
         tbodyRekap.innerHTML = rekap.map(x => `
             <tr>
@@ -576,6 +577,7 @@ async function muatLaporanPendapatan() {
                 <td class="text-right">${formatRupiah(x.pendapatanTunai)}</td>
                 <td class="text-right">${formatRupiah(x.pendapatanQris)}</td>
                 <td class="text-right">${formatRupiah(x.pendapatanTransfer)}</td>
+                <td class="text-right">${formatRupiah(x.pendapatanDebit)}</td>
                 <td class="text-right">${formatRupiah(x.pendapatanSaldoMember)}</td>
                 <td class="text-right"><strong>${formatRupiah(x.totalPendapatan)}</strong></td>
             </tr>
@@ -680,14 +682,15 @@ async function muatMemberSaya() {
         ? '<tr><td colspan="8" class="text-muted">Belum ada riwayat parkir.</td></tr>'
         : rwItems.map(tx => `
             <tr>
-                <td><strong>${escapeHtml(tx.kodeTiket)}</strong></td>
+                <td><strong>${escapeHtml(tx.kodeTiket)}</strong><br>
+                    <button type="button" class="btn btn-sm btn-outline" data-tiket="${escapeHtml(tx.kodeTiket)}" data-plat="${escapeHtml(tx.platNomor)}">${tx.statusTransaksi==='AKTIF'?'Cek tagihan':'Struk'}</button></td>
                 <td>${escapeHtml(tx.platNomor)}</td>
                 <td>${escapeHtml(tx.kodeArea)} / <strong>${escapeHtml(tx.kodeSlot)}</strong></td>
                 <td><small>${escapeHtml(tx.waktuMasuk)}</small></td>
                 <td><small>${escapeHtml(tx.waktuKeluar || '-')}</small></td>
-                <td><span class="badge badge-${escapeHtml(tx.metodeBayar)}">${escapeHtml(tx.metodeBayar)}</span></td>
+                <td><span class="badge badge-${tx.statusTransaksi === 'AKTIF' ? 'MENUNGGU' : escapeHtml(tx.metodeBayar)}">${tx.statusTransaksi === 'AKTIF' ? 'Belum dibayar' : escapeHtml(tx.metodeBayar)}</span></td>
                 <td><span class="badge badge-${tx.statusTransaksi === 'AKTIF' ? 'TERISI' : 'SELESAI'}">${escapeHtml(tx.statusTransaksi)}</span></td>
-                <td class="text-right"><strong>${formatRupiah(tx.totalBiaya)}</strong></td>
+                <td class="text-right"><strong>${tx.statusTransaksi === 'AKTIF' ? 'Menunggu Gate OUT' : formatRupiah(tx.totalBiaya)}</strong></td>
             </tr>
         `).join('');
 

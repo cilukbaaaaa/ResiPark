@@ -464,7 +464,7 @@ th {
 
 @media print {
     body { background: #ffffff; }
-    .topbar, .tabs, .no-print, #dbStatusBanner, #globalAlert, .modal-backdrop {
+    .topbar, .tabs, .no-print, #globalAlert, .modal-backdrop {
         display: none !important;
     }
     .print-only {

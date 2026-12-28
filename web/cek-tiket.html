@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cek E-Ticket • ResiPark</title>
+<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/operasional.css">
+</head>
+<body>
+<header class="topbar"><h1>ResiPark</h1><div class="topbar-right"><a class="btn btn-sm btn-success" href="/cari-slot.html">Cari slot</a><a class="btn btn-sm" href="/">Masuk</a></div></header>
+<main class="container kas-publik">
+<div class="card"><h2>Cek E-Ticket</h2>
+<p>Masukkan kode pada tiket dan plat kendaraan untuk melihat status parkir, estimasi biaya, atau struk pembayaran.</p>
+<form id="formPublik">
+<label for="tiket">E-Ticket atau hasil pindai QR</label>
+<input id="tiket" name="q" required maxlength="255" placeholder="PK-20261217-0001">
+<label for="plat">Plat nomor</label><input id="plat" name="plat" required maxlength="20" placeholder="D 1234 ABC">
+<button class="btn kas-lebar">Periksa tiket</button></form>
+<div role="status" id="kasPesan"></div>
+<div id="kasHasil"></div></div>
+</main><div id="kasCetak"></div><script src="/kasir.js"></script></body></html>

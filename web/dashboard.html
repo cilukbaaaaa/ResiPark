@@ -3,36 +3,392 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Anggota 1 - ResiPark</title>
+    <title>Dashboard | ResiPark</title>
     <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/operasional.css">
+    <link rel="stylesheet" href="/sidebar.css">
 </head>
-<body>
-    <header class="topbar">
-        <h1>ResiPark (Parkirku) — Sistem Parkir Apartemen</h1>
-        <div class="topbar-right">
-            <span id="userBadge" style="font-size:14px;">Memuat user...</span>
-            <a href="/riwayat-member.html" class="btn btn-info btn-sm">Riwayat Member</a>
-            <a href="/cari-slot.html" class="btn btn-success btn-sm">Cari Slot Publik</a>
-            <button type="button" class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+<body class="rp-dashboard">
+    <aside id="sidebar" aria-label="Navigasi ResiPark">
+        <div class="rp-brand">
+            <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+                <rect width="36" height="36" rx="10" fill="#234fda"/>
+                <path d="M11 27V9h9a6 6 0 1 1 0 12h-9" stroke="white" stroke-width="4" fill="none" stroke-linejoin="round"/>
+                <path d="M20 27h6" stroke="#95e5ff" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+            <strong>Resi<span>Park</span></strong>
+            <button class="rp-toggle" id="menuClose" type="button" aria-label="Tutup menu"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         </div>
-    </header>
-
-    <main class="container">
-        <div id="globalAlert" class="alert hidden"></div>
-        <div id="dbStatusBanner" class="alert alert-info">Memeriksa status koneksi penyimpanan...</div>
-
-        <nav class="tabs">
-            <button type="button" class="tab-btn active" data-tab="tabDashboard" onclick="bukaTab('tabDashboard', this)">Dashboard Monitoring</button>
-            <button type="button" class="tab-btn" id="btnTabAreaSlot" data-tab="tabAreaSlot" onclick="bukaTab('tabAreaSlot', this)">Area &amp; Slot Parkir</button>
-            <button type="button" class="tab-btn" id="btnTabMember" data-tab="tabMember" onclick="bukaTab('tabMember', this)">Member &amp; Kartu</button>
-            <button type="button" class="tab-btn" id="btnTabSaldoMutasi" data-tab="tabSaldoMutasi" onclick="bukaTab('tabSaldoMutasi', this)">Saldo &amp; Riwayat Member</button>
-            <button type="button" class="tab-btn" id="btnTabLaporan" data-tab="tabLaporan" onclick="bukaTab('tabLaporan', this)">Laporan Pendapatan</button>
-            <button type="button" class="tab-btn" id="btnTabMemberSaya" data-tab="tabMemberSaya" onclick="bukaTab('tabMemberSaya', this)">Kartu &amp; Riwayat Saya</button>
-            <button type="button" class="tab-btn" id="btnTabAkun" data-tab="tabAkun" onclick="bukaTab('tabAkun', this)">Manajemen Akun</button>
-            <button type="button" class="tab-btn" data-tab="tabProfil" onclick="bukaTab('tabProfil', this)">Profil &amp; Password</button>
+        <nav class="rp-nav" aria-label="Menu utama">
+            <div class="rp-group"><p>Operasional</p>
+                <button type="button" class="tab-btn active" data-tab="tabDashboard" onclick="bukaTab('tabDashboard', this)" aria-controls="tabDashboard" title="Dashboard Monitoring" aria-current="page"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v9H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 16h7v5H3z"/></svg><span>Dashboard Monitoring</span></button>
+                <button type="button" class="tab-btn hidden" id="btnTabGate" data-tab="tabGate" onclick="bukaTab('tabGate', this)" aria-controls="tabGate" title="Gate IN &amp; OUT"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V11h5v10H4z M3 21h8M6.5 11V7h14V4h-14a2 2 0 0 0-2 2v5 M11 4l-2 3m7-3-2 3 M14 16h7m-3-3 3 3-3 3"/></svg><span>Gate IN &amp; OUT</span></button>
+                <button type="button" class="tab-btn hidden" id="btnTabKendaraan" data-tab="tabKendaraan" onclick="bukaTab('tabKendaraan', this)" aria-controls="tabKendaraan" title="Kendaraan &amp; Insiden"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l2.2-5a2 2 0 0 1 2-1.3h9.6a2 2 0 0 1 2 1.3L21 11v7H3z M3 11h18M6 14.5h2m8 0h2M5 18v2m14-2v2"/></svg><span>Kendaraan &amp; Insiden</span></button>
+                <button type="button" class="tab-btn" id="btnTabAreaSlot" data-tab="tabAreaSlot" onclick="bukaTab('tabAreaSlot', this)" aria-controls="tabAreaSlot" title="Area &amp; Slot Parkir"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z M10 17V7h3a3 3 0 0 1 0 6h-3"/></svg><span>Area &amp; Slot Parkir</span></button>
+            </div>
+            <div class="rp-group"><p>Keanggotaan</p>
+                <button type="button" class="tab-btn" id="btnTabMember" data-tab="tabMember" onclick="bukaTab('tabMember', this)" aria-controls="tabMember" title="Member &amp; Kartu"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z M10 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0z M5 16q3-4 6 0 M14 9h5m-5 4h4"/></svg><span>Member &amp; Kartu</span></button>
+                <button type="button" class="tab-btn" id="btnTabSaldoMutasi" data-tab="tabSaldoMutasi" onclick="bukaTab('tabSaldoMutasi', this)" aria-controls="tabSaldoMutasi" title="Saldo &amp; Riwayat Member"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9V7H5a2 2 0 0 1 0-4h12v4M3 5v13a2 2 0 0 0 2 2h15v-5M21 10h-5a2.5 2.5 0 0 0 0 5h5z M16.5 12.5h.1"/></svg><span>Saldo &amp; Riwayat Member</span></button>
+                <button type="button" class="tab-btn" id="btnTabMemberSaya" data-tab="tabMemberSaya" onclick="bukaTab('tabMemberSaya', this)" aria-controls="tabMemberSaya" title="Kartu &amp; Riwayat Saya"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z M10 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0z M5 16q3-4 6 0 M14 9h5m-5 4h4"/></svg><span>Kartu &amp; Riwayat Saya</span></button>
+            </div>
+            <div class="rp-group"><p>Pengelolaan</p>
+                <button type="button" class="tab-btn hidden" id="btnTabTarif" data-tab="tabTarif" onclick="bukaTab('tabTarif',this)" aria-controls="tabTarif" title="Tarif &amp; Denda"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h10l8 8a2 2 0 0 1 0 3l-6 6a2 2 0 0 1-3 0l-9-9z M9.5 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"/></svg><span>Tarif &amp; Denda</span></button>
+                <button type="button" class="tab-btn" id="btnTabLaporan" data-tab="tabLaporan" onclick="bukaTab('tabLaporan', this)" aria-controls="tabLaporan" title="Laporan Pendapatan"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></svg><span>Laporan Pendapatan</span></button>
+                <button type="button" class="tab-btn" id="btnTabAkun" data-tab="tabAkun" onclick="bukaTab('tabAkun', this)" aria-controls="tabAkun" title="Manajemen Akun"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M17 4.5a4 4 0 0 1 0 7M18 14a5 5 0 0 1 4 5v1"/></svg><span>Manajemen Akun</span></button>
+            </div>
         </nav>
+        <div class="rp-bottom">
+            <button type="button" class="tab-btn" data-tab="tabProfil" onclick="bukaTab('tabProfil', this)" aria-controls="tabProfil" title="Profil &amp; Password"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M6 18.5c2-5.2 10-5.2 12 0"/></svg><span>Profil &amp; Password</span></button>
+            <button type="button" class="rp-logout" title="Logout" onclick="logout()"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M10 12h11m-5-5 5 5-5 5"/></svg><span>Logout</span></button>
+        </div>
+    </aside>
+    <div id="menuShade" hidden></div>
+    <header class="rp-header">
+        <button class="rp-toggle" id="menuToggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Ringkas menu"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+        <h1>Sistem Parkir Apartemen</h1>
+        <div class="rp-shortcuts">
+            <a href="/riwayat-member.html" title="Riwayat Member"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg><span>Riwayat Member</span></a>
+            <a href="/cek-tiket.html" target="_blank" rel="noopener" title="Cek E-Ticket"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6z M15 5v2m0 4v2m0 4v2"/></svg><span>Cek E-Ticket</span></a>
+            <a href="/cari-slot.html" title="Cari Slot Publik"><svg class="rp-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"/></svg><span>Cari Slot Publik</span></a>
+        </div>
+        <div id="userBadge">Memuat akun...</div>
+    </header>
+    <main class="container" id="konten" tabindex="-1">
+        <div id="globalAlert" class="alert hidden"></div>
+<section id="tabTarif" class="hidden">
+    <h2>Tarif parkir &amp; denda</h2>
+    <p>Durasi dibulatkan ke atas, minimal satu jam. Batas harian berlaku per 24 jam, bulanan per 30 hari dalam satu sesi parkir. Biaya perpanjangan kartu tetap di menu Member &amp; Kartu. Nilai 0 menonaktifkan opsi tersebut. Tarif yang berlaku saat keluar dipakai untuk semua tiket aktif.</p>
+    <p>Plat dan jenis kendaraan harus sesuai dengan satu kartu aktif. Diskon mengurangi biaya parkir sebelum denda. Denda inap berlaku setiap melewati tengah malam WIB. Petugas menandai tiket hilang saat keluar.</p>
+    <div id="tarifPesan" role="status"></div>
+    <div class="kas-grid" id="tarifDaftar"></div>
+    <div class="card" id="tarifEditor" hidden>
+        <h3 id="judulTarif">Tambah tarif</h3>
+        <form id="formTarif">
+            <label>Jenis kendaraan<select name="jenis_kendaraan"><option>MOTOR</option><option>MOBIL</option></select></label>
+            <div class="kas-grid" id="tarifInputs"></div>
+            <div class="kas-aksi"><button class="btn">Simpan tarif</button><button type="button" class="btn btn-secondary" id="tarifBatal">Batal</button></div>
+        </form>
+    </div>
+</section>
 
-        <!-- 1. TAB DASHBOARD MONITORING REAL-TIME -->
+
+        <section id="tabGate" class="hidden">
+            <div class="page-header">
+                <div>
+                    <h2>Operasional Gate IN &amp; Gate OUT</h2>
+                    <p>Pencatatan masuk, penentuan slot otomatis, E-Ticket QR, serta transaksi keluar &amp; kalkulasi durasi parkir</p>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" onclick="muatDataGate()">Refresh Gate</button>
+            </div>
+
+            <div class="grid-2">
+                <!-- PANEL GATE IN -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Gate IN — Pencatatan Masuk &amp; E-Ticket</h3>
+                        <span class="badge badge-AKTIF">Masuk</span>
+                    </div>
+                    <form id="formGateIn">
+                        <label for="gateInPlat">Plat Nomor Kendaraan (Input / Simulasi Scan)</label>
+                        <div class="input-group">
+                            <input type="text" id="gateInPlat" maxlength="20" class="plate-input" placeholder="Contoh: D 2026 ABC" required>
+                            <button type="button" class="btn btn-outline" onclick="simulasiScanGateIn()">Simulasi Scan</button>
+                        </div>
+                        <div class="chip-row">
+                            <span class="muted" style="align-self:center;">Contoh uji:</span>
+                            <button type="button" class="chip-btn" onclick="isiContohPlat('B 8821 RES', 'MOBIL')">Penghuni (B 8821 RES)</button>
+                            <button type="button" class="chip-btn" onclick="isiContohPlat('D 2026 TMU', 'MOTOR')">Tamu Motor (D 2026 TMU)</button>
+                            <button type="button" class="chip-btn" onclick="isiContohPlat('B 6660 BLK', 'MOBIL')">Blacklist (B 6660 BLK)</button>
+                        </div>
+
+                        <div id="gateInLookupBox" class="hidden" style="margin-top: 12px;"></div>
+
+                        <div class="form-row" style="margin-top: 8px;">
+                            <div>
+                                <label for="gateInJenis">Jenis Kendaraan</label>
+                                <select id="gateInJenis" onchange="perbaruiOpsiSlotGateIn()">
+                                    <option value="MOTOR">MOTOR</option>
+                                    <option value="MOBIL">MOBIL</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="gateInSlot">Penentuan Slot Parkir</label>
+                                <select id="gateInSlot">
+                                    <option value="AUTO">Otomatis (Rekomendasi Sistem)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <label for="gateInCatatan">Catatan Tambahan (Opsional)</label>
+                        <input type="text" id="gateInCatatan" maxlength="180" placeholder="Contoh: Tamu unit A-0501 / kurir">
+
+                        <div id="gateInOverrideWrap" class="checkbox-row hidden">
+                            <input type="checkbox" id="gateInOverride">
+                            <label for="gateInOverride" style="margin:0; color:#991b1b; cursor:pointer;">
+                                Izinkan masuk dengan Override Petugas (kendaraan tercatat Blacklist)
+                            </label>
+                        </div>
+
+                        <div class="actions-inline" style="margin-top: 14px;">
+                            <button type="submit" class="btn" style="flex:1;">Catat Masuk &amp; Terbitkan E-Ticket</button>
+                            <button type="button" class="btn btn-outline" onclick="resetFormGateIn()">Reset</button>
+                        </div>
+                    </form>
+
+                    <!-- HASIL E-TICKET GATE IN -->
+                    <div id="eTicketResult" class="ticket-card hidden"></div>
+                </div>
+
+<div class="card" id="panelKeluar">
+    <h3>Gate OUT &amp; pembayaran</h3>
+    <form id="formGateOutLookup">
+        <label for="gateOutQuery">E-Ticket, hasil pindai QR, atau plat nomor</label>
+        <div class="input-group"><input id="gateOutQuery" name="q" required maxlength="255" placeholder="Kode tiket atau plat">
+        <button class="btn">Hitung</button></div>
+        <label class="kas-centang"><input type="checkbox" id="kasHilang">Tiket hilang</label>
+    </form>
+    <div id="kasPesan" role="status"></div><div id="kasHasil" aria-live="polite"></div>
+    <form id="kasBayar" hidden>
+        <label for="kasMetode">Metode pembayaran</label>
+        <select id="kasMetode" name="metode"><option value="TUNAI">Tunai</option><option value="QRIS">QRIS (simulasi)</option><option value="DEBIT">Debit (simulasi)</option><option value="SALDO_MEMBER" id="kasMember">Saldo member</option></select>
+        <div id="kasBagTunai"><label>Uang diterima (Rp)<input type="number" name="diterima" id="kasTunai" min="0" step="1"></label><strong id="kasKembali" aria-live="polite"></strong></div>
+        <div id="kasBagSaldo" hidden><label>Nomor kartu member<input name="kartu" id="kasKartu" maxlength="30" autocomplete="off"></label><strong id="kasSaldo" aria-live="polite"></strong></div>
+        <div id="kasSim" hidden><div id="kasQR"></div><small>Hanya simulasi. Tidak memproses uang atau data bank.</small><label class="kas-centang"><input id="kasSimOK" type="checkbox"><span id="kasSimTeks"></span></label></div>
+        <label class="kas-centang"><input type="checkbox" id="kasValid" required>Saya sudah memeriksa kendaraan dan pembayaran.</label>
+        <div id="kasError" role="alert"></div>
+        <button class="btn btn-success kas-lebar" id="kasKirim">Validasi pembayaran &amp; keluarkan kendaraan</button>
+    </form>
+</div>
+
+            </div>
+            <!-- DAFTAR TRANSAKSI GATE -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>Daftar Transaksi Parkir (Gate IN / OUT)</h3>
+                    <div class="actions-inline">
+                        <select id="filterGateStatus" onchange="muatTransaksiGate()" style="width:auto; padding:6px 10px; font-size:13px;">
+                            <option value="AKTIF">Sedang Parkir (Aktif)</option>
+                            <option value="SELESAI">Sudah Keluar (Selesai)</option>
+                            <option value="SEMUA">Semua Transaksi</option>
+                        </select>
+                        <input type="text" id="filterGateKeyword" placeholder="Cari tiket / plat / slot..." oninput="muatTransaksiGate()" style="width:210px; padding:6px 10px; font-size:13px;">
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Kode E-Ticket</th>
+                                <th>Plat &amp; Status</th>
+                                <th>Jenis</th>
+                                <th>Slot / Lokasi</th>
+                                <th>Waktu Masuk</th>
+                                <th>Keluar / Durasi</th>
+                                <th>Biaya</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelTransaksiGate">
+                            <tr><td colspan="9" class="muted">Memuat data transaksi gate...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. TAB KENDARAAN PENGHUNI & CATATAN INSIDEN (ANGGOTA 2) ==================== -->
+        <section id="tabKendaraan" class="hidden">
+            <div class="page-header">
+                <div>
+                    <h2 id="judulTabKendaraan">Kendaraan Penghuni &amp; Catatan Insiden</h2>
+                    <p id="subjudulTabKendaraan">Pendataan kendaraan terdaftar milik penghuni/member serta penandaan blacklist, menginap lama, dan izin khusus</p>
+                </div>
+            </div>
+
+            <!-- BAGIAN A: KENDARAAN PENGHUNI -->
+            <div class="card" id="cardFormKendaraan">
+                <div class="card-header">
+                    <h3 id="judulFormKendaraan">Daftarkan Kendaraan Penghuni</h3>
+                </div>
+                <form id="formKendaraan">
+                    <input type="hidden" id="kendaraanId">
+                    <div class="form-row">
+                        <div>
+                            <label for="kendaraanPengguna">Tautkan Akun Member (Opsional)</label>
+                            <select id="kendaraanPengguna" onchange="pilihMemberKendaraan()">
+                                <option value="">-- Tidak ditautkan / Isi manual --</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="kendaraanPemilik">Nama Pemilik / Penghuni</label>
+                            <input type="text" id="kendaraanPemilik" placeholder="Contoh: Dina Kusuma" required>
+                        </div>
+                        <div>
+                            <label for="kendaraanUnit">Unit Apartemen</label>
+                            <input type="text" id="kendaraanUnit" placeholder="Contoh: Unit A-0802" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div>
+                            <label for="kendaraanPlat">Plat Nomor</label>
+                            <input type="text" id="kendaraanPlat" class="plate-input" placeholder="Contoh: D 9876 DIN" required>
+                        </div>
+                        <div>
+                            <label for="kendaraanJenis">Jenis Kendaraan</label>
+                            <select id="kendaraanJenis">
+                                <option value="MOTOR">MOTOR</option>
+                                <option value="MOBIL">MOBIL</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="kendaraanMerk">Merk / Model</label>
+                            <input type="text" id="kendaraanMerk" placeholder="Contoh: Honda Vario 160" required>
+                        </div>
+                        <div>
+                            <label for="kendaraanWarna">Warna</label>
+                            <input type="text" id="kendaraanWarna" placeholder="Contoh: Putih Mutiara" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div>
+                            <label for="kendaraanStatus">Status Kepemilikan</label>
+                            <select id="kendaraanStatus">
+                                <option value="true">Aktif (Terdaftar)</option>
+                                <option value="false">Nonaktif</option>
+                            </select>
+                        </div>
+                        <div style="grid-column: span 2;">
+                            <label for="kendaraanKet">Keterangan</label>
+                            <input type="text" id="kendaraanKet" placeholder="Contoh: Stiker penghuni aktif 2026">
+                        </div>
+                    </div>
+                    <div class="actions-inline" style="margin-top: 14px;">
+                        <button type="submit" class="btn">Simpan Kendaraan</button>
+                        <button type="button" class="btn btn-outline" onclick="resetFormKendaraan()">Batal / Reset</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3 id="judulTabelKendaraan">Daftar Kendaraan Penghuni Terdaftar</h3>
+                    <div class="actions-inline" id="filterWrapKendaraan">
+                        <select id="filterKendaraanJenis" onchange="muatKendaraan()" style="width:auto; padding:6px 10px; font-size:13px;">
+                            <option value="">Semua Jenis</option>
+                            <option value="MOTOR">Motor</option>
+                            <option value="MOBIL">Mobil</option>
+                        </select>
+                        <input type="text" id="filterKendaraanQ" placeholder="Cari plat / pemilik / unit..." oninput="muatKendaraan()" style="width:210px; padding:6px 10px; font-size:13px;">
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Plat Nomor</th>
+                                <th>Pemilik &amp; Unit</th>
+                                <th>Jenis</th>
+                                <th>Merk / Model</th>
+                                <th>Warna</th>
+                                <th>Status</th>
+                                <th>Keterangan</th>
+                                <th id="colAksiKendaraan">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelKendaraan">
+                            <tr><td colspan="8" class="muted">Memuat data kendaraan...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- BAGIAN B: CATATAN INSIDEN / BLACKLIST / IZIN KHUSUS -->
+            <div id="sectionInsiden">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 id="judulFormCatatan">Tambah Penandaan Kendaraan (Insiden / Blacklist / Izin Khusus)</h3>
+                    </div>
+                    <form id="formCatatan">
+                        <input type="hidden" id="catatanId">
+                        <div class="form-row">
+                            <div>
+                                <label for="catatanPlat">Plat Nomor</label>
+                                <input type="text" id="catatanPlat" class="plate-input" placeholder="Contoh: B 6660 BLK" required>
+                            </div>
+                            <div>
+                                <label for="catatanKategori">Kategori Penandaan</label>
+                                <select id="catatanKategori">
+                                    <option value="BLACKLIST">BLACKLIST (Blokir / Bermasalah Berat)</option>
+                                    <option value="MENGINAP_LAMA">MENGINAP_LAMA (Parkir Menginap Terlalu Lama)</option>
+                                    <option value="IZIN_KHUSUS">IZIN_KHUSUS (Tamu VIP / Izin Pengelola)</option>
+                                    <option value="INSIDEN">INSIDEN (Catatan Kejadian Lapangan)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="catatanStatus">Status Penandaan</label>
+                                <select id="catatanStatus">
+                                    <option value="AKTIF">AKTIF</option>
+                                    <option value="SELESAI">SELESAI</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div>
+                                <label for="catatanJudul">Judul / Ringkasan</label>
+                                <input type="text" id="catatanJudul" placeholder="Contoh: Parkir menginap > 3 hari tanpa konfirmasi" required>
+                            </div>
+                            <div>
+                                <label for="catatanKet">Detail Keterangan</label>
+                                <input type="text" id="catatanKet" placeholder="Detail kejadian, tindak lanjut, atau batas waktu izin">
+                            </div>
+                        </div>
+                        <div class="actions-inline" style="margin-top: 14px;">
+                            <button type="submit" class="btn">Simpan Catatan</button>
+                            <button type="button" class="btn btn-outline" onclick="resetFormCatatan()">Batal / Reset</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Daftar Catatan Insiden, Blacklist &amp; Izin Khusus</h3>
+                        <div class="actions-inline">
+                            <select id="filterCatatanKat" onchange="muatCatatan()" style="width:auto; padding:6px 10px; font-size:13px;">
+                                <option value="">Semua Kategori</option>
+                                <option value="BLACKLIST">Blacklist</option>
+                                <option value="MENGINAP_LAMA">Menginap Lama</option>
+                                <option value="IZIN_KHUSUS">Izin Khusus</option>
+                                <option value="INSIDEN">Insiden</option>
+                            </select>
+                            <select id="filterCatatanStatus" onchange="muatCatatan()" style="width:auto; padding:6px 10px; font-size:13px;">
+                                <option value="">Semua Status</option>
+                                <option value="AKTIF">Aktif</option>
+                                <option value="SELESAI">Selesai</option>
+                            </select>
+                            <input type="text" id="filterCatatanQ" placeholder="Cari plat / judul..." oninput="muatCatatan()" style="width:180px; padding:6px 10px; font-size:13px;">
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Plat Nomor</th>
+                                    <th>Kategori</th>
+                                    <th>Judul &amp; Detail</th>
+                                    <th>Status</th>
+                                    <th>Dicatat Oleh</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabelCatatan">
+                                <tr><td colspan="6" class="muted">Memuat catatan kendaraan...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
         <section id="tabDashboard">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <h2 style="margin:0;">Dashboard Monitoring Real-Time</h2>
@@ -94,7 +450,7 @@
 
             <div class="card">
                 <h3>Daftar Transaksi Aktif (Kendaraan Sedang Parkir)</h3>
-                <table>
+                <div class="table-wrap"><table>
                     <thead>
                         <tr>
                             <th>Kode Tiket</th>
@@ -108,7 +464,7 @@
                     <tbody id="tabelTxAktif">
                         <tr><td colspan="6">Memuat...</td></tr>
                     </tbody>
-                </table>
+                </table></div>
             </div>
         </section>
 
@@ -207,7 +563,7 @@
 
             <div class="card">
                 <h3>Daftar Area Parkir</h3>
-                <table>
+                <div class="table-wrap"><table>
                     <thead>
                         <tr>
                             <th>Kode</th>
@@ -220,12 +576,12 @@
                         </tr>
                     </thead>
                     <tbody id="tabelArea"></tbody>
-                </table>
+                </table></div>
             </div>
 
             <div class="card">
                 <h3>Daftar Slot Parkir &amp; Ubah Status Cepat</h3>
-                <table>
+                <div class="table-wrap"><table>
                     <thead>
                         <tr>
                             <th>Kode Slot</th>
@@ -237,7 +593,7 @@
                         </tr>
                     </thead>
                     <tbody id="tabelSlot"></tbody>
-                </table>
+                </table></div>
             </div>
         </section>
 
@@ -361,6 +717,12 @@
 
         <!-- 4. TAB MANAJEMEN MEMBER APARTEMEN & MASA AKTIF KARTU -->
         <section id="tabMember" class="hidden">
+            <details class="kas-bantuan">
+                <summary>Bagaimana kartu member dipakai saat parkir?</summary>
+                <p>Isi nomor plat dan jenis kendaraan pada kartu. Saat Gate IN, pilih Simulasi Scan untuk mengecek status kartu. Data kendaraan penghuni menyimpan merek, warna, dan catatan insiden.</p>
+                <p>Saat Gate OUT, satu kartu yang aktif dan sesuai dengan kendaraan bisa mendapat diskon. Untuk pembayaran saldo, petugas juga memeriksa nomor kartu. Pembayaran berhasil akan muncul di riwayat parkir dan mutasi saldo.</p>
+                <p>Perpanjangan menambah masa aktif kartu. Top-up menambah saldo. Batas biaya parkir 30 hari berlaku untuk satu kali parkir panjang.</p>
+            </details>
             <div class="grid-4">
                 <div class="stat-card">
                     <div class="stat-label">Total Kartu Member</div>
@@ -688,6 +1050,7 @@
                             <option value="TUNAI">TUNAI</option>
                             <option value="QRIS">QRIS</option>
                             <option value="TRANSFER">TRANSFER</option>
+                            <option value="DEBIT">DEBIT</option>
                             <option value="SALDO_MEMBER">SALDO_MEMBER</option>
                         </select>
                     </div>
@@ -752,6 +1115,7 @@
                         <div class="stat-card"><div class="stat-label">Tunai</div><div class="stat-value" style="font-size:20px;" id="lapTunai">Rp0</div></div>
                         <div class="stat-card pendapatan"><div class="stat-label">QRIS</div><div class="stat-value" style="font-size:20px;" id="lapQris">Rp0</div></div>
                         <div class="stat-card"><div class="stat-label">Transfer</div><div class="stat-value" style="font-size:20px;" id="lapTransfer">Rp0</div></div>
+                    <div class="stat-card"><div class="stat-label">Debit</div><div class="stat-value" style="font-size:20px;" id="lapDebit">Rp0</div></div>
                         <div class="stat-card tersedia"><div class="stat-label">Saldo Member</div><div class="stat-value" style="font-size:20px;" id="lapSaldoMember">Rp0</div></div>
                     </div>
                 </div>
@@ -769,7 +1133,7 @@
                                 <th class="text-right">Mobil</th>
                                 <th class="text-right">Tunai</th>
                                 <th class="text-right">QRIS</th>
-                                <th class="text-right">Transfer</th>
+                                <th class="text-right">Transfer</th><th class="text-right">Debit</th>
                                 <th class="text-right">Saldo Member</th>
                                 <th class="text-right">Total</th>
                             </tr>
@@ -804,6 +1168,11 @@
 
         <!-- 7. TAB KARTU & RIWAYAT SAYA (KHUSUS ROLE MEMBER) -->
         <section id="tabMemberSaya" class="hidden">
+            <details class="kas-bantuan">
+                <summary>Cara menggunakan kartu dan saldo</summary>
+                <p>Pastikan plat dan jenis kendaraan di kartu sesuai. Tunjukkan nomor kartu saat keluar jika ingin membayar dengan saldo. Diskon mengikuti tarif yang ditetapkan admin dan masa aktif kartu saat keluar.</p>
+                <p>Hubungi petugas untuk top-up saldo, memperbarui plat, atau memperpanjang kartu. Pilih Cek tagihan pada tiket aktif atau Struk pada parkir yang sudah selesai.</p>
+            </details>
             <div class="grid-2">
                 <div id="selfMemberCard" class="card">Memuat kartu member...</div>
                 <div class="grid-2" style="align-content:start;">
@@ -1040,7 +1409,27 @@
         </div>
     </div>
 
+    <div id="kasCetak"></div>
+    <div id="tiketSaya" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Rincian tiket saya">
+        <div class="modal-card">
+            <div class="modal-header"><h3>Rincian tiket saya</h3><button type="button" class="btn btn-outline btn-sm" id="tutupTiketSaya">Tutup</button></div>
+            <div id="isiTiketSaya" role="status"></div>
+        </div>
+    </div>
+    <!-- MODAL E-TICKET DIGITAL -->
+    <div id="ticketModal" class="modal-backdrop hidden" onclick="tutupModalTiket(event)">
+        <div class="modal-card print-target" onclick="event.stopPropagation()">
+            <div class="card-header no-print" style="margin-bottom: 10px;">
+                <h3 style="margin:0;">E-Ticket Parkir Digital</h3>
+                <button type="button" class="btn btn-outline btn-sm" onclick="tutupModalTiket()">Tutup</button>
+            </div>
+            <div id="ticketModalBody"></div>
+        </div>
+    </div>
+    <script src="/qrcode.js"></script>
     <script src="/app.js"></script>
     <script src="/features.js"></script>
+    <script src="/gate.js"></script>
+    <script src="/kasir.js"></script>
 </body>
 </html>

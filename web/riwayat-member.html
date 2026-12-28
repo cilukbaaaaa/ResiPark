@@ -288,9 +288,9 @@
                     <td>${esc(tx.kodeArea)} / <strong>${esc(tx.kodeSlot)}</strong></td>
                     <td>${esc(tx.waktuMasuk)}</td>
                     <td>${esc(tx.waktuKeluar || '-')}</td>
-                    <td><span class="badge badge-${esc(tx.metodeBayar)}">${esc(tx.metodeBayar)}</span></td>
+                    <td><span class="badge badge-${tx.statusTransaksi === 'AKTIF' ? 'MENUNGGU' : esc(tx.metodeBayar)}">${tx.statusTransaksi === 'AKTIF' ? 'Belum dibayar' : esc(tx.metodeBayar)}</span></td>
                     <td><span class="badge badge-${esc(tx.statusTransaksi === 'AKTIF' ? 'TERISI' : 'SELESAI')}">${esc(tx.statusTransaksi)}</span></td>
-                    <td class="text-right"><strong>${rp(tx.totalBiaya)}</strong></td>
+                    <td class="text-right"><strong>${tx.statusTransaksi === 'AKTIF' ? 'Menunggu Gate OUT' : rp(tx.totalBiaya)}</strong></td>
                 </tr>
             `).join('');
         }

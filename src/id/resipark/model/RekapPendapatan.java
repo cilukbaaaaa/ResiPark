@@ -11,6 +11,8 @@ public class RekapPendapatan {
     private double pendapatanMobil;
     private double pendapatanTunai;
     private double pendapatanQris;
+    private double pendapatanDebit;
+    public double getPendapatanDebit() { return pendapatanDebit; }
     private double pendapatanTransfer;
     private double pendapatanSaldoMember;
 
@@ -34,6 +36,7 @@ public class RekapPendapatan {
             case "QRIS":
                 this.pendapatanQris += biaya;
                 break;
+            case "DEBIT": pendapatanDebit += biaya; break;
             case "TRANSFER":
                 this.pendapatanTransfer += biaya;
                 break;

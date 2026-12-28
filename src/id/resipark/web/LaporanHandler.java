@@ -71,7 +71,7 @@ public class LaporanHandler extends BaseHandler {
                                   ArrayList<RekapPendapatan> rekap, String modeRekap, String infoFilter)
             throws IOException {
         double totalPendapatan = 0, totalMotor = 0, totalMobil = 0;
-        double totalTunai = 0, totalQris = 0, totalTransfer = 0, totalSaldoMember = 0;
+        double totalTunai = 0, totalQris = 0, totalTransfer = 0, totalDebit = 0, totalSaldoMember = 0;
         int txMotor = 0, txMobil = 0;
 
         StringBuilder txJson = new StringBuilder("[");
@@ -90,6 +90,7 @@ public class LaporanHandler extends BaseHandler {
             switch (m) {
                 case "QRIS": totalQris += b; break;
                 case "TRANSFER": totalTransfer += b; break;
+                case "DEBIT": totalDebit += b; break;
                 case "SALDO_MEMBER": totalSaldoMember += b; break;
                 default: totalTunai += b; break;
             }
@@ -111,6 +112,7 @@ public class LaporanHandler extends BaseHandler {
                     .append("\"pendapatanTunai\":").append(r.getPendapatanTunai()).append(",")
                     .append("\"pendapatanQris\":").append(r.getPendapatanQris()).append(",")
                     .append("\"pendapatanTransfer\":").append(r.getPendapatanTransfer()).append(",")
+                    .append("\"pendapatanDebit\":").append(r.getPendapatanDebit()).append(",")
                     .append("\"pendapatanSaldoMember\":").append(r.getPendapatanSaldoMember())
                     .append("}");
         }
@@ -132,6 +134,7 @@ public class LaporanHandler extends BaseHandler {
                 + "\"pendapatanTunai\":" + totalTunai + ","
                 + "\"pendapatanQris\":" + totalQris + ","
                 + "\"pendapatanTransfer\":" + totalTransfer + ","
+                + "\"pendapatanDebit\":" + totalDebit + ","
                 + "\"pendapatanSaldoMember\":" + totalSaldoMember
                 + "},"
                 + "\"rekap\":" + rekapJson + ","

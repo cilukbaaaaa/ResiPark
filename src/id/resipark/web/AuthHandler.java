@@ -50,6 +50,8 @@ public class AuthHandler extends BaseHandler {
             handleUbahProfil(exchange);
         } else if ("/api/auth/password".equals(path) && "PUT".equals(method)) {
             handleUbahPassword(exchange);
+        } else if ("/api/users/members".equals(path) && "GET".equals(method)) {
+            handleListMembers(exchange);
         } else if ("/api/users/pending".equals(path) && "GET".equals(method)) {
             handleListPending(exchange);
         } else if ("/api/users".equals(path) && "GET".equals(method)) {
@@ -154,6 +156,28 @@ public class AuthHandler extends BaseHandler {
                 body.get("passwordBaru")
         );
         kirimSukses(exchange, 200, "null", "Password berhasil diubah.");
+    }
+
+    private void handleListMembers(HttpExchange exchange) throws AuthException, IOException {
+        wajibAdminAtauPetugas(exchange);
+        ArrayList<Pengguna> list = authService.ambilSemua();
+        StringBuilder sb = new StringBuilder("[");
+        int count = 0;
+        for (Pengguna p : list) {
+            if ("MEMBER".equalsIgnoreCase(p.getRole()) && p.isAktif()) {
+                if (count > 0) {
+                    sb.append(",");
+                }
+                sb.append("{")
+                        .append("\"idPengguna\":").append(p.getIdPengguna()).append(",")
+                        .append("\"namaLengkap\":").append(JsonUtil.quote(p.getNamaLengkap())).append(",")
+                        .append("\"infoKhusus\":").append(JsonUtil.quote(p.getInfoKhusus()))
+                        .append("}");
+                count++;
+            }
+        }
+        sb.append("]");
+        kirimSukses(exchange, 200, sb.toString(), "Daftar penghuni/member aktif.");
     }
 
     private void handleListUsers(HttpExchange exchange) throws AuthException, IOException {

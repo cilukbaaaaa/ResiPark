@@ -34,6 +34,7 @@ public final class PdfReportUtil {
             double totalTunai,
             double totalQris,
             double totalTransfer,
+            double totalDebit,
             double totalSaldoMember) {
 
         ArrayList<String> pages = new ArrayList<>();
@@ -54,8 +55,8 @@ public final class PdfReportUtil {
         drawKpiBox(page, MARGIN_X, y - 42, cardW, 42, "TOTAL PENDAPATAN", formatRupiah(totalPendapatan), 0.01, 0.52, 0.78);
         drawKpiBox(page, MARGIN_X + (cardW + cardGap), y - 42, cardW, 42, "TOTAL TRANSAKSI", transaksi.size() + " transaksi", 0.09, 0.64, 0.29);
         drawKpiBox(page, MARGIN_X + (cardW + cardGap) * 2, y - 42, cardW, 42, "MOTOR / MOBIL", formatRupiah(totalMotor) + " / " + formatRupiah(totalMobil), 0.15, 0.39, 0.92);
-        drawKpiBox(page, MARGIN_X + (cardW + cardGap) * 3, y - 42, cardW, 42, "TUNAI/QRIS/TRF/SLD",
-                shortRp(totalTunai) + " | " + shortRp(totalQris) + " | " + shortRp(totalTransfer) + " | " + shortRp(totalSaldoMember),
+        drawKpiBox(page, MARGIN_X + (cardW + cardGap) * 3, y - 42, cardW, 42, "TUNAI/QRIS/TRF/DBT/SLD",
+                shortRp(totalTunai) + " | " + shortRp(totalQris) + " | " + shortRp(totalTransfer) + " | " + shortRp(totalDebit) + " | " + shortRp(totalSaldoMember),
                 0.85, 0.47, 0.02);
         y -= 58;
 
@@ -63,8 +64,8 @@ public final class PdfReportUtil {
         drawText(page, MARGIN_X, y - 10, "F2", 11, "1. Rekap Pendapatan " + modeRekap, 0.12, 0.16, 0.23);
         y -= 18;
 
-        double[] rekapCols = {95, 55, 110, 100, 100, 77, 77, 77, 79}; // sum = 770
-        String[] rekapHeaders = {"Periode", "Jumlah Tx", "Total Pendapatan", "Motor", "Mobil", "Tunai", "QRIS", "Transfer", "Saldo Member"};
+        double[] rekapCols = {72, 50, 95, 82, 82, 75, 75, 75, 75, 89}; // sum = 770
+        String[] rekapHeaders = {"Periode", "Jumlah Tx", "Total Pendapatan", "Motor", "Mobil", "Tunai", "QRIS", "Transfer", "Debit", "Saldo Member"};
         y = drawTableHeader(page, MARGIN_X, y, rekapCols, rekapHeaders);
 
         if (rekap.isEmpty()) {
@@ -88,6 +89,7 @@ public final class PdfReportUtil {
                         formatRupiah(r.getPendapatanTunai()),
                         formatRupiah(r.getPendapatanQris()),
                         formatRupiah(r.getPendapatanTransfer()),
+                        formatRupiah(r.getPendapatanDebit()),
                         formatRupiah(r.getPendapatanSaldoMember())
                 };
                 y = drawTableRow(page, MARGIN_X, y, rekapCols, vals, i % 2 == 1, 7.5);

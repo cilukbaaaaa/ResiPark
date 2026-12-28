@@ -13,18 +13,19 @@ import id.resipark.web.DashboardHandler;
 import id.resipark.web.LaporanHandler;
 import id.resipark.web.MemberHandler;
 import id.resipark.web.StaticFileHandler;
+import id.resipark.service.KendaraanService;
+import id.resipark.service.OperasionalGateService;
+import id.resipark.web.GateHandler;
+import id.resipark.web.KendaraanHandler;
 import java.io.IOException;
+import id.resipark.service.PembayaranService;
+import id.resipark.web.PembayaranHandler;
 import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.concurrent.Executors;
 
-/**
- * Entry point aplikasi Web Parkirku (ResiPark) - Modul Anggota 1:
- * 1. Autentikasi, Manajemen Role & Profil Pengguna
- * 2. Dashboard Monitoring Real-Time
- * 3. Manajemen Area & Slot Parkir + Cari Slot Real-Time
- */
+/** Server ResiPark untuk dashboard, gate, pembayaran, dan membership. */
 public class Main {
     private static final int DEFAULT_PORT = 8080;
 
@@ -38,9 +39,18 @@ public class Main {
         AreaSlotService areaSlotService = new AreaSlotService(koneksi);
         DashboardService dashboardService = new DashboardService(koneksi, areaSlotService);
         MemberService memberService = new MemberService(koneksi);
+        KendaraanService kendaraanService = new KendaraanService(koneksi);
+        OperasionalGateService gateService = new OperasionalGateService(koneksi, areaSlotService, kendaraanService);
         LaporanService laporanService = new LaporanService(koneksi, areaSlotService, memberService);
 
         try {
+            PembayaranService kasir = new PembayaranService(koneksi);
+            try {
+                kasir.siapkan();
+            } catch (java.sql.SQLException ex) {
+                throw new IOException("Migrasi tarif gagal: " + ex.getMessage(), ex);
+            }
+            PembayaranHandler pembayaranHandler = new PembayaranHandler(authService, kasir);
             HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
 
             AuthHandler authHandler = new AuthHandler(authService, memberService);
@@ -49,6 +59,15 @@ public class Main {
             MemberHandler memberHandler = new MemberHandler(authService, memberService, laporanService);
             LaporanHandler laporanHandler = new LaporanHandler(authService, laporanService);
 
+            GateHandler gateHandler = new GateHandler(authService, gateService, kendaraanService, areaSlotService);
+            KendaraanHandler kendaraanHandler = new KendaraanHandler(authService, kendaraanService);
+            server.createContext("/api/gate", gateHandler);
+            server.createContext("/api/vehicles", kendaraanHandler);
+            server.createContext("/api/incidents", kendaraanHandler);
+            server.createContext("/api/tarif", pembayaranHandler);
+            server.createContext("/api/tagihan", pembayaranHandler);
+            server.createContext("/api/public/tiket", pembayaranHandler);
+            server.createContext("/api/gate/out", pembayaranHandler);
             server.createContext("/api/auth/", authHandler);
             server.createContext("/api/users", authHandler);
             server.createContext("/api/dashboard", dashboardHandler);
@@ -68,12 +87,13 @@ public class Main {
             System.out.println("============================================================");
             System.out.println("  ResiPark (Parkirku) - Web Server Aktif");
             System.out.println("  URL Login   : http://localhost:" + port + "/");
+            System.out.println("  Cek Tiket   : http://localhost:" + port + "/cek-tiket.html");
             System.out.println("  Cari Slot   : http://localhost:" + port + "/cari-slot.html");
             System.out.println("  Riwayat Mbr : http://localhost:" + port + "/riwayat-member.html");
             System.out.println("  Penyimpanan : " + koneksi.getPesanStatus());
             System.out.println("------------------------------------------------------------");
             System.out.println("  Akun Admin Utama:");
-            System.out.println("   - ADMIN   : jidan / gusjidan123");
+            System.out.println("   - ADMIN   : raka (akun awal)");
             System.out.println("   - PETUGAS : registrasi mandiri (perlu persetujuan Admin) / didaftarkan Admin");
             System.out.println("   - MEMBER  : registrasi mandiri (langsung aktif) / didaftarkan Admin");
             System.out.println("============================================================");

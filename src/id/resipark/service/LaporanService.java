@@ -281,13 +281,13 @@ public class LaporanService {
 
         sb.append(CsvUtil.row("REKAP " + modeRekap));
         sb.append(CsvUtil.row("Periode", "Jumlah Transaksi", "Total Pendapatan", "Pendapatan Motor",
-                "Pendapatan Mobil", "Tunai", "QRIS", "Transfer", "Saldo Member"));
+                "Pendapatan Mobil", "Tunai", "QRIS", "Transfer", "Debit", "Saldo Member"));
         for (RekapPendapatan r : rekap) {
             sb.append(CsvUtil.row(
                     r.getPeriode(), r.getJumlahTransaksi(),
                     Math.round(r.getTotalPendapatan()), Math.round(r.getPendapatanMotor()),
                     Math.round(r.getPendapatanMobil()), Math.round(r.getPendapatanTunai()),
-                    Math.round(r.getPendapatanQris()), Math.round(r.getPendapatanTransfer()),
+                    Math.round(r.getPendapatanQris()), Math.round(r.getPendapatanTransfer()), Math.round(r.getPendapatanDebit()),
                     Math.round(r.getPendapatanSaldoMember())
             ));
         }
@@ -310,7 +310,7 @@ public class LaporanService {
     }
 
     public byte[] eksporPdf(ArrayList<TransaksiLaporan> transaksi, ArrayList<RekapPendapatan> rekap, String modeRekap, String infoFilter) {
-        double total = 0, motor = 0, mobil = 0, tunai = 0, qris = 0, transfer = 0, saldoMember = 0;
+        double total = 0, motor = 0, mobil = 0, tunai = 0, qris = 0, transfer = 0, debit = 0, saldoMember = 0;
         for (TransaksiLaporan t : transaksi) {
             double b = t.getTotalBiaya();
             total += b;
@@ -321,13 +321,14 @@ public class LaporanService {
             switch (m) {
                 case "QRIS": qris += b; break;
                 case "TRANSFER": transfer += b; break;
+                case "DEBIT": debit += b; break;
                 case "SALDO_MEMBER": saldoMember += b; break;
                 default: tunai += b; break;
             }
         }
         return PdfReportUtil.buildLaporanPendapatanPdf(
                 transaksi, rekap, modeRekap, infoFilter,
-                total, motor, mobil, tunai, qris, transfer, saldoMember
+                total, motor, mobil, tunai, qris, transfer, debit, saldoMember
         );
     }
 

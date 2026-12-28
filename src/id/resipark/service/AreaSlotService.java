@@ -309,9 +309,24 @@ public class AreaSlotService {
         throw new DataNotFoundException("Slot parkir dengan ID " + idSlot + " tidak ditemukan.");
     }
 
-    private SlotParkir cariSlotByKode(String kodeSlot) {
+    public synchronized SlotParkir cariSlotByKode(String kodeSlot) {
+        if (kodeSlot == null || kodeSlot.isBlank()) {
+            return null;
+        }
+        String target = kodeSlot.trim();
         for (SlotParkir slot : ambilSemuaSlot()) {
-            if (slot.getKodeSlot().equalsIgnoreCase(kodeSlot)) {
+            if (slot.getKodeSlot().equalsIgnoreCase(target)) {
+                return slot;
+            }
+        }
+        return null;
+    }
+
+    public synchronized SlotParkir cariSlotTersediaOtomatis(String jenisKendaraan) {
+        String jenisNorm = (jenisKendaraan == null) ? "" : jenisKendaraan.trim().toUpperCase();
+        for (SlotParkir slot : ambilSemuaSlot()) {
+            if (SlotParkir.STATUS_TERSEDIA.equalsIgnoreCase(slot.getStatus())
+                    && slot.getJenisKendaraan().equalsIgnoreCase(jenisNorm)) {
                 return slot;
             }
         }
@@ -381,7 +396,7 @@ public class AreaSlotService {
 
         if (koneksi.isModeDatabase()) {
             String kueri = "UPDATE slot_parkir SET id_area = ?, kode_slot = ?, jenis_kendaraan = ?, "
-                    + "status = ?, catatan = ? WHERE id_slot = ?";
+                    + "status = ?, catatan = ? WHERE id_slot = ? AND NOT EXISTS (SELECT 1 FROM transaksi_parkir t WHERE t.kode_slot=slot_parkir.kode_slot AND t.status_transaksi='AKTIF')";
             try (Connection conn = koneksi.getConnection();
                  PreparedStatement ps = conn.prepareStatement(kueri)) {
                 ps.setInt(1, data.getIdArea());
@@ -390,7 +405,7 @@ public class AreaSlotService {
                 ps.setString(4, statusNormalized);
                 ps.setString(5, data.getCatatan().trim());
                 ps.setInt(6, idSlot);
-                ps.executeUpdate();
+                if (ps.executeUpdate() == 0) throw new ValidationException("Selesaikan Gate OUT sebelum mengubah slot dengan tiket aktif.");
                 return cariSlotById(idSlot);
             } catch (SQLException ex) {
                 throw new ValidationException("Gagal mengubah slot parkir: " + ex.getMessage());
@@ -417,13 +432,13 @@ public class AreaSlotService {
         String catatanBaru = (catatan == null || catatan.isBlank()) ? existing.getCatatan() : catatan.trim();
 
         if (koneksi.isModeDatabase()) {
-            String kueri = "UPDATE slot_parkir SET status = ?, catatan = ? WHERE id_slot = ?";
+            String kueri = "UPDATE slot_parkir SET status = ?, catatan = ? WHERE id_slot = ? AND NOT EXISTS (SELECT 1 FROM transaksi_parkir t WHERE t.kode_slot=slot_parkir.kode_slot AND t.status_transaksi='AKTIF')";
             try (Connection conn = koneksi.getConnection();
                  PreparedStatement ps = conn.prepareStatement(kueri)) {
                 ps.setString(1, statusNormalized);
                 ps.setString(2, catatanBaru);
                 ps.setInt(3, idSlot);
-                ps.executeUpdate();
+                if (ps.executeUpdate() == 0) throw new ValidationException("Selesaikan Gate OUT sebelum mengubah slot dengan tiket aktif.");
                 return cariSlotById(idSlot);
             } catch (SQLException ex) {
                 throw new ValidationException("Gagal memperbarui status slot: " + ex.getMessage());
@@ -447,7 +462,7 @@ public class AreaSlotService {
         }
 
         if (koneksi.isModeDatabase()) {
-            String kueri = "DELETE FROM slot_parkir WHERE id_slot = ?";
+            String kueri = "DELETE FROM slot_parkir WHERE id_slot = ? AND status <> 'TERISI'";
             try (Connection conn = koneksi.getConnection();
                  PreparedStatement ps = conn.prepareStatement(kueri)) {
                 ps.setInt(1, idSlot);

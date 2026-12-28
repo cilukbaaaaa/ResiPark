@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Pendaftaran langsung oleh Admin (PETUGAS & MEMBER langsung bisa login),
  * Persetujuan/Penolakan Petugas, Manajemen Akun, serta Ubah Profil & Password.
  *
- * Akun Admin utama disediakan satu buah: jidan / gusjidan123
+ * Akun contoh memakai Raka sebagai satu-satunya admin.
  */
 public class AuthService implements OperasiCrud<Pengguna> {
     private final KoneksiDatabase koneksi;
@@ -44,11 +44,9 @@ public class AuthService implements OperasiCrud<Pengguna> {
     }
 
     private void inisialisasiDataAwalMemori() {
-        // Hanya 1 akun Admin utama sesuai konfigurasi terbaru
-        Admin adminUtama = new Admin(autoIdMemori++, "jidan", "gusjidan123", "Jidan",
-                "081200000001", true, "Kepala Pengelola Parkir");
-        adminUtama.setStatusPersetujuan(Pengguna.STATUS_DISETUJUI);
-        daftarPenggunaMemori.add(adminUtama);
+        daftarPenggunaMemori.add(new Admin(autoIdMemori++, "raka", "admin123", "Raka Pratama", "081200000001", true, "Kepala Pengelola Parkir"));
+        daftarPenggunaMemori.add(new Petugas(autoIdMemori++, "siti", "petugas123", "Siti Rahmawati", "081200000002", true, "Shift Pagi (07:00-15:00)"));
+        daftarPenggunaMemori.add(new Member(autoIdMemori++, "dina", "member123", "Dina Kusuma", "081200000003", true, "Unit A-0802"));
     }
 
     /**
@@ -301,7 +299,7 @@ public class AuthService implements OperasiCrud<Pengguna> {
 
     /**
      * Tambah akun baru oleh ADMIN:
-     * - Hanya boleh role PETUGAS atau MEMBER (akun ADMIN utama hanya 1: jidan).
+     * - Hanya boleh role PETUGAS atau MEMBER (akun ADMIN utama hanya 1: raka).
      * - Otomatis DISETUJUI sehingga langsung bisa login tanpa registrasi mandiri.
      */
     @Override

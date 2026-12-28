@@ -54,7 +54,7 @@ public class MemberService implements OperasiCrud<MemberCard> {
         LocalDateTime now = LocalDateTime.now();
 
         daftarMemberMemori.add(new MemberCard(
-                autoIdMember++, null, "MBR-2026-0001", "Dina Kusuma", "Unit A-0802",
+                autoIdMember++, 3, "MBR-2026-0001", "Dina Kusuma", "Unit A-0802",
                 "081200000003", "D 9876 DIN", "MOTOR", 182000, MemberCard.STATUS_AKTIF,
                 today.minusDays(15).toString(), today.plusDays(45).toString(),
                 today.minusDays(15).toString()

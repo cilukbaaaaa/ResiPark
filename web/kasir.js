@@ -35,7 +35,7 @@ const kasir = (() => {
               (t.referensi?baris('Referensi',t.referensi):'')+
               (t.petugas_keluar?baris('Petugas',t.petugas_keluar):'')+
               (t.referensi?.startsWith('SIM-')?'<p>Simulasi pembayaran. Tidak ada transfer uang.</p>':''):
-              (hari?'<p>Parkir sudah melewati 24 jam. Durasi dihitung sejak kendaraan masuk. Batas biaya berlaku jika diaktifkan admin.</p>':'')+
+              (menit>1440 && !t.memberAktif?'<p>Parkir sudah melewati 24 jam. Durasi dihitung sejak kendaraan masuk. Batas biaya berlaku jika diaktifkan admin.</p>':'')+
               (t.memberAktif&&Number(t.potongan)===0?'<p>Kartu aktif. Tarif ini tidak memberikan potongan saat ini.</p>':'')+
               '<p>Biaya akhir dihitung ketika petugas memvalidasi pembayaran.</p>')+'</article>';
     }
@@ -55,7 +55,13 @@ const kasir = (() => {
     function hasil(t){
         tagihan=t;
         const selesai=t.status_transaksi==='SELESAI';
-        el('kasHasil').innerHTML=rincian(t);
+        // Identitas hanya untuk petugas, tidak ikut tercetak atau tampil di cek tiket publik.
+        let identitas = '';
+        if (!publik && !selesai) {
+            const tx = cachedGateTransactions.find(item => item.kodeTiket === t.kode_tiket);
+            identitas = memberGate.identitas(t.plat_nomor, t.jenis_kendaraan, t.memberAktif, tx?.terdaftarPenghuni);
+        }
+        el('kasHasil').innerHTML=identitas + rincian(t);
         if(selesai) el('kasHasil').append(tombolCetak(t));
         if(!publik){
             el('kasBayar').hidden=selesai;
@@ -126,6 +132,7 @@ const kasir = (() => {
         sibuk=true;
         el('kasKirim').disabled=true;
         el('formGateOutLookup').inert=true;
+        el('pilihanKeluar').inert=true;
         el('kasError').textContent='';
         try{
             const t=await api('/api/gate/out',body);
@@ -136,7 +143,7 @@ const kasir = (() => {
             Promise.all([muatDashboard(),muatAreaDanSlot(),muatTransaksiGate()]).then(perbaruiOpsiSlotGateIn)
                 .catch(()=>tampilkanPesan('Pembayaran tersimpan. Muat ulang untuk menyegarkan daftar.','error'));
         }catch(err){el('kasError').textContent=err.message}
-        finally{sibuk=false;el('kasKirim').disabled=false;el('formGateOutLookup').inert=false}
+        finally{sibuk=false;el('kasKirim').disabled=false;el('formGateOutLookup').inert=false;el('pilihanKeluar').inert=false}
     }
     const label={per_jam:'Per jam',harian:'Maks. 24 jam',bulanan:'Maks. 30 hari',diskon_member:'Diskon member (%)',tiket_hilang:'Tiket hilang',inap:'Per malam'};
     function edit(t){

@@ -170,3 +170,88 @@ body.cetak-kasir #kasCetak{display:block!important;max-width:98mm;margin:auto;br
 #tabGate .card-header select,#tabGate .card-header input{max-width:100%}
 #kasHasil .kas-slip p,#isiTiketSaya p{line-height:1.5}
 @media(max-width:600px){#tabGate .card-header .actions-inline{max-width:100%}.kas-slip{padding:12px}}
+
+/* Pemilihan kendaraan di kedua gate */
+.gate-pilihan {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+    margin:8px 0 16px;
+}
+.gate-pilihan button, .gate-hasil {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:12px;
+    text-align:left;
+    font:inherit;
+    font-size:14px;
+    font-weight:650;
+    border:1px solid;
+    border-radius:10px;
+    cursor:pointer;
+}
+.gate-pilihan .gate-tamu { color:#234bb8; background:#f1f5ff; border-color:#c8d8fa }
+.gate-pilihan .gate-member { color:#086454; background:#ecfbf5; border-color:#b1e4d6 }
+.gate-pilihan button:hover { border-color:currentColor }
+.gate-pilihan svg {
+    width:24px;
+    height:24px;
+    flex:none;
+    fill:none;
+    stroke:currentColor;
+    stroke-width:1.7;
+    stroke-linecap:round;
+}
+.gate-pilihan small, .gate-hasil small {
+    display:block;
+    color:#475972;
+    font-size:12px;
+    font-weight:450;
+    margin-top:3px;
+}
+.gate-contoh summary { font-size:12px; color:#425a80; cursor:pointer; width:fit-content }
+.gate-identitas {
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    align-items:center;
+    overflow-wrap:anywhere;
+    font-size:14px;
+}
+#kasHasil .gate-identitas { margin-top:12px }
+#pilihMemberGate {
+    width:min(560px,94vw);
+    padding:20px;
+    margin:auto;
+    max-height:90dvh;
+    border:0;
+    border-radius:16px;
+    background:white;
+    color:var(--ink);
+    box-shadow:0 20px 80px #11234235;
+}
+#pilihMemberGate[open] { display:flex; flex-direction:column }
+#pilihMemberGate::backdrop { background:#10234275 }
+#judulPilihGate { margin:0; font-size:19px }
+#infoPilihGate, #jumlahPilihGate { font-size:13px; color:#475972; line-height:1.45; margin:8px 0 }
+#daftarPilihGate { max-height:48dvh; overflow:auto; overscroll-behavior:contain; padding:3px }
+.gate-hasil {
+    width:100%;
+    justify-content:space-between;
+    font-weight:400;
+    background:white;
+    border-color:#dce5f1;
+    color:#17243f;
+    overflow-wrap:anywhere;
+}
+.gate-hasil + .gate-hasil { margin-top:7px }
+.gate-hasil > span:last-child { text-align:right }
+.gate-hasil:disabled { cursor:default; background:#f6f7fa; color:#53647c }
+.gate-hasil:enabled:hover { background:#f0fbf7; border-color:#40ab91 }
+@media(max-width:560px) {
+    #pilihMemberGate { padding:14px }
+    .gate-pilihan button { padding:10px 8px; gap:6px }
+    .gate-pilihan svg { width:18px; height:18px }
+    .gate-hasil { padding:10px 8px }
+}

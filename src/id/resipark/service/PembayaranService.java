@@ -9,19 +9,20 @@ import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 
-/** Satu transaksi JDBC untuk tagihan, saldo, validasi, dan pelepasan slot. */
+/** Satu transaksi JDBC untuk tagihan, akses gratis member aktif (multi-kendaraan), pemblokiran kartu telat perpanjang, dan pelepasan slot. */
 public final class PembayaranService {
     private final KoneksiDatabase db;
     private static final ZoneId WIB = ZoneId.of("Asia/Jakarta");
 
     public PembayaranService(KoneksiDatabase db) { this.db = db; }
 
-    // Hanya bagian DDL operasional. Jangan menjalankan ulang data contoh ketika server dimulai.
+    // Jalankan DDL operasional dan sinkronisasi tabel multi-kendaraan tanpa menimpa data transaksi.
     public void siapkan() throws SQLException, IOException {
         if (!db.isModeDatabase()) return;
         try (Connection c=db.getConnection(); Statement s=c.createStatement()) {
             boolean awal = satu(c, "SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='tarif'")==null;
-            boolean debit = satu(c, "SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='transaksi_parkir' AND column_name='metode_bayar' AND column_type LIKE '%DEBIT%'")!=null;
+            boolean extAwal = satu(c, "SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='perpanjangan_member'")==null;
+            boolean gratisMember = satu(c, "SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='transaksi_parkir' AND column_name='metode_bayar' AND column_type LIKE '%GRATIS_MEMBER%'")!=null;
             String file=Files.readString(Path.of("database","1resipark.sql"));
             String start="-- Operasional ResiPark";
             int i=file.indexOf(start);
@@ -31,8 +32,14 @@ public final class PembayaranService {
                 q=q.trim();
                 if(q.startsWith("CREATE TABLE IF NOT EXISTS") ||
                    (awal && q.startsWith("INSERT IGNORE INTO tarif")) ||
-                   (!debit && q.startsWith("ALTER TABLE transaksi_parkir MODIFY metode_bayar"))) s.execute(q);
+                   q.startsWith("INSERT INTO tarif(") ||
+                   q.startsWith("INSERT IGNORE INTO member_kendaraan") ||
+                   (extAwal && q.startsWith("INSERT INTO perpanjangan_member")) ||
+                   (!gratisMember && q.startsWith("ALTER TABLE transaksi_parkir MODIFY metode_bayar"))) s.execute(q);
             }
+            // Sinkronkan status kartu yang telat diperpanjang -> KEDALUWARSA (diblokir).
+            tulis(c, "UPDATE member SET status_aktif='KEDALUWARSA' WHERE status_aktif='AKTIF' AND berlaku_hingga < ?",
+                    LocalDate.now(WIB));
         }
     }
 
@@ -93,8 +100,9 @@ public final class PembayaranService {
                 return;
             }
             long jam=angka(m,"per_jam",1,100000000),hari=angka(m,"harian",0,100000000),
-                bulan=angka(m,"bulanan",0,100000000),diskon=angka(m,"diskon_member",0,100),
+                bulan=angka(m,"bulanan",0,100000000),
                 hilang=angka(m,"tiket_hilang",0,100000000),inap=angka(m,"inap",0,100000000);
+            long diskon=100;
             String sql="POST".equals(method)
                 ?"INSERT INTO tarif(per_jam,harian,bulanan,diskon_member,tiket_hilang,inap,jenis_kendaraan) VALUES(?,?,?,?,?,?,?)"
                 :"UPDATE tarif SET per_jam=?,harian=?,bulanan=?,diskon_member=?,tiket_hilang=?,inap=? WHERE jenis_kendaraan=?";
@@ -131,29 +139,90 @@ public final class PembayaranService {
             var p=satu(c,"SELECT dasar,potongan,hilang,inap,diterima,referensi,divalidasi_oleh FROM pembayaran WHERE id_transaksi=?",t.get("id_transaksi"));
             if(p!=null)t.putAll(p);
             t.put("total_biaya",num(t,"total_biaya"));
+            if("GRATIS_MEMBER".equalsIgnoreCase(str(t,"metode_bayar"))){
+                t.put("memberAktif",true);
+                t.put("statusKartuMember","AKTIF");
+                t.put("dihitungSebagaiTamu",false);
+            }
             return t;
         }
         var rate=satu(c,"SELECT * FROM tarif WHERE jenis_kendaraan=?"+(kunci?" FOR UPDATE":""),t.get("jenis_kendaraan"));
         if(rate==null)throw new ValidationException("Tarif belum tersedia. Hubungi admin.");
         LocalDateTime in=LocalDateTime.parse(str(t,"waktu_masuk").replace(" ","T"));
         LocalDateTime now=LocalDateTime.now(WIB).withNano(0);
+        LocalDate today=now.toLocalDate();
         if(in.isAfter(now))throw new ValidationException("Waktu masuk belum tiba. Periksa jam server dan data tiket.");
         long minutes=Math.max(1,(Duration.between(in,now).getSeconds()+59)/60);
-        long nights=ChronoUnit.DAYS.between(in.toLocalDate(),now.toLocalDate());
+        long nights=ChronoUnit.DAYS.between(in.toLocalDate(),today);
         long base=tarifDasar(minutes,num(rate,"per_jam"),num(rate,"harian"),num(rate,"bulanan"));
-        Object id=t.get("id_member");
-        var members=baca(c,"SELECT id_member,nomor_kartu,saldo FROM member WHERE status_aktif='AKTIF' AND ? BETWEEN berlaku_mulai AND berlaku_hingga "+
-            "AND REPLACE(plat_nomor,' ','')=? AND jenis_kendaraan=?"+(id==null?"":" AND id_member=?")+(kunci?" FOR UPDATE":""),
-            id==null?new Object[]{now.toLocalDate(),rapikan(str(t,"plat_nomor")),t.get("jenis_kendaraan")}:
-                     new Object[]{now.toLocalDate(),rapikan(str(t,"plat_nomor")),t.get("jenis_kendaraan"),id});
-        boolean aktif=members.size()==1;
-        if(aktif)t.putAll(members.get(0));
-        long diskon=aktif?(base*num(rate,"diskon_member")+50)/100:0;
+
+        String platCompact=rapikan(str(t,"plat_nomor"));
+        String jenis=str(t,"jenis_kendaraan");
+
+        // Cari kartu member berdasarkan tabel multi-kendaraan member_kendaraan (plus fallback member.plat_nomor).
+        var activeMembers=baca(c,
+            "SELECT DISTINCT m.id_member,m.nomor_kartu,m.nama_member,m.status_aktif,m.berlaku_mulai,m.berlaku_hingga "+
+            "FROM member m LEFT JOIN member_kendaraan mk ON mk.id_member=m.id_member "+
+            "WHERE m.status_aktif='AKTIF' AND ? BETWEEN m.berlaku_mulai AND m.berlaku_hingga "+
+            "AND ((REPLACE(mk.plat_nomor,' ','')=? AND mk.jenis_kendaraan=?) "+
+            " OR (REPLACE(m.plat_nomor,' ','')=? AND m.jenis_kendaraan=?))"+(kunci?" FOR UPDATE":""),
+            today,platCompact,jenis,platCompact,jenis);
+        boolean aktif=activeMembers.size()==1;
+        String statusKartu="TIDAK_ADA";
+        String berlakuHinggaKartu="";
+        long terlambatHari=0;
+        if(aktif){
+            var m=activeMembers.get(0);
+            t.put("id_member",m.get("id_member"));
+            t.put("nomor_kartu",m.get("nomor_kartu"));
+            t.put("nama_member",m.get("nama_member"));
+            berlakuHinggaKartu=str(m,"berlaku_hingga");
+            statusKartu="AKTIF";
+        } else {
+            // Cek apakah plat terdaftar di kartu member namun telat diperpanjang (DIBLOKIR) atau nonaktif.
+            var otherMembers=baca(c,
+                "SELECT DISTINCT m.id_member,m.nomor_kartu,m.nama_member,m.status_aktif,m.berlaku_hingga "+
+                "FROM member m LEFT JOIN member_kendaraan mk ON mk.id_member=m.id_member "+
+                "WHERE ((REPLACE(mk.plat_nomor,' ','')=? AND mk.jenis_kendaraan=?) "+
+                " OR (REPLACE(m.plat_nomor,' ','')=? AND m.jenis_kendaraan=?)) "+
+                "ORDER BY m.berlaku_hingga DESC LIMIT 1",
+                platCompact,jenis,platCompact,jenis);
+            if(!otherMembers.isEmpty()){
+                var m=otherMembers.get(0);
+                // Tetap simpan id_member sebagai referensi riwayat? Tidak: kartu diblokir dihitung TAMU.
+                t.put("id_member",null);
+                t.put("nomor_kartu",m.get("nomor_kartu"));
+                t.put("nama_member",m.get("nama_member"));
+                berlakuHinggaKartu=str(m,"berlaku_hingga");
+                String rawStatus=str(m,"status_aktif").toUpperCase(Locale.ROOT);
+                boolean lewat=false;
+                try {
+                    LocalDate hingga=LocalDate.parse(berlakuHinggaKartu);
+                    if(hingga.isBefore(today)){
+                        lewat=true;
+                        terlambatHari=ChronoUnit.DAYS.between(hingga,today);
+                    }
+                } catch(Exception ignored){}
+                statusKartu=("NONAKTIF".equals(rawStatus) && !lewat)?"NONAKTIF":"DIBLOKIR";
+            } else {
+                t.put("id_member",null);
+            }
+        }
+
+        // Member aktif bebas keluar-masuk GRATIS (biaya parkir dasar & inap Rp0).
+        // Jika telat perpanjang (DIBLOKIR) atau NONAKTIF, kartu diblokir dan dihitung menjadi TAMU (tarif normal).
+        long diskon=aktif?base:0;
         long hilang="true".equals(input.get("hilang"))?num(rate,"tiket_hilang"):0;
-        long inap=nights*num(rate,"inap");
+        long inap=aktif?0:(nights*num(rate,"inap"));
+        long total=base-diskon+hilang+inap;
+
         t.put("memberAktif",aktif);
-        t.put("dasar",base); t.put("potongan",diskon);t.put("hilang",hilang);t.put("inap",inap);
-        t.put("malam",nights); t.put("durasi_menit",minutes); t.put("total_biaya",base-diskon+hilang+inap);
+        t.put("dihitungSebagaiTamu",!aktif);
+        t.put("statusKartuMember",statusKartu);
+        t.put("berlakuHinggaKartu",berlakuHinggaKartu);
+        t.put("terlambatHari",terlambatHari);
+        t.put("dasar",base); t.put("potongan",diskon); t.put("hilang",hilang); t.put("inap",inap);
+        t.put("malam",nights); t.put("durasi_menit",minutes); t.put("total_biaya",total);
         t.put("dihitung",now);
         t.remove("metode_bayar");
         return t;
@@ -163,43 +232,51 @@ public final class PembayaranService {
         try(Connection c=buka()){
             var t=cari(c,m,publik,false);
             for(String k:List.of("nomor_kartu","id_member","id_transaksi"))t.remove(k);
-            if(publik)for(String k:List.of("saldo","petugas_keluar","divalidasi_oleh","referensi","diterima"))t.remove(k);
+            if(publik)for(String k:List.of("petugas_keluar","divalidasi_oleh","referensi","diterima","nama_member"))t.remove(k);
             return t;
         }
     }
     public Map<String,Object> bayar(Map<String,String> m,String petugas) throws SQLException,ValidationException {
-        String metode=m.getOrDefault("metode","");
-        if(!Set.of("TUNAI","QRIS","DEBIT","SALDO_MEMBER").contains(metode)||!"true".equals(m.get("validasi")))
-            throw new ValidationException("Petugas harus memvalidasi metode pembayaran.");
+        if(!"true".equals(m.get("validasi")))
+            throw new ValidationException("Petugas harus memvalidasi kendaraan dan penyelesaian keluar.");
+        String metodeInput=m.getOrDefault("metode","").toUpperCase(Locale.ROOT);
         try(Connection c=buka()){
             c.setAutoCommit(false);
             try {
                 var t=cari(c,m,false,true);
                 long total=num(t,"total_biaya");
                 String kode=str(t,"kode_tiket");
+                boolean memberAktif=Boolean.TRUE.equals(t.get("memberAktif"));
                 if(!kode.equals(m.get("q"))||total!=angka(m,"total",0,999999999999999L))
                     throw new ValidationException("Tagihan berubah. Hitung ulang sebelum melanjutkan.");
+
+                String metode;
                 long diterima=total;
                 String ref="BYR-"+t.get("id_transaksi");
-                if(metode.equals("TUNAI")){
-                    diterima=angka(m,"diterima",0,999999999999999L);
-                    if(diterima<total)throw new ValidationException("Uang tunai kurang.");
-                } else if(metode.equals("SALDO_MEMBER")){
-                    if(!Boolean.TRUE.equals(t.get("memberAktif"))||!str(t,"nomor_kartu").equalsIgnoreCase(m.getOrDefault("kartu","").strip()))
-                        throw new ValidationException("Kartu tidak aktif atau tidak sesuai dengan kendaraan.");
-                    double saldo=((Number)t.get("saldo")).doubleValue();
-                    if(saldo<total)throw new ValidationException("Saldo tidak cukup. Lakukan top-up atau pilih metode lain.");
-                    if(total>0){
-                        tulis(c,"UPDATE member SET saldo=saldo-? WHERE id_member=?",total,t.get("id_member"));
-                        tulis(c,"INSERT INTO saldo_mutasi (id_member,tipe_mutasi,kategori,nominal,saldo_sebelum,saldo_sesudah,metode_bayar,referensi,keterangan,dicatat_oleh,waktu_mutasi) "+
-                                "VALUES(?,'KELUAR','PARKIR',?,?,?,'SALDO_MEMBER',?,?,?,?)",t.get("id_member"),total,saldo,saldo-total,kode,"Parkir slot "+t.get("kode_slot"),petugas,t.get("dihitung"));
-                    }
+
+                if(memberAktif && total==0){
+                    metode="GRATIS_MEMBER";
+                    diterima=0;
+                    ref="MBR-GRATIS-"+t.get("id_transaksi");
                 } else {
-                    if(!"true".equals(m.get("simulasi")))throw new ValidationException("Selesaikan simulasi terlebih dahulu.");
-                    ref="SIM-"+metode+"-"+t.get("id_transaksi");
+                    if("SALDO_MEMBER".equals(metodeInput))
+                        throw new ValidationException("Fitur saldo member sudah dihapus. Gunakan TUNAI, QRIS, atau DEBIT.");
+                    if("GRATIS_MEMBER".equals(metodeInput))
+                        throw new ValidationException("Kartu member tidak aktif atau diblokir. Kendaraan dihitung sebagai TAMU dengan tarif normal.");
+                    if(!Set.of("TUNAI","QRIS","DEBIT").contains(metodeInput))
+                        throw new ValidationException("Pilih metode pembayaran yang valid (TUNAI, QRIS, atau DEBIT).");
+                    metode=metodeInput;
+                    if(metode.equals("TUNAI")){
+                        diterima=angka(m,"diterima",0,999999999999999L);
+                        if(diterima<total)throw new ValidationException("Uang tunai kurang.");
+                    } else {
+                        if(!"true".equals(m.get("simulasi")))throw new ValidationException("Selesaikan simulasi terlebih dahulu.");
+                        ref="SIM-"+metode+"-"+t.get("id_transaksi");
+                    }
                 }
+
                 if(tulis(c,"UPDATE transaksi_parkir SET waktu_keluar=?,durasi_menit=?,total_biaya=?,metode_bayar=?,id_member=?,petugas_keluar=?,status_transaksi='SELESAI' "+
-                        "WHERE id_transaksi=? AND status_transaksi='AKTIF'",t.get("dihitung"),t.get("durasi_menit"),total,metode,t.get("id_member"),petugas,t.get("id_transaksi"))!=1)
+                        "WHERE id_transaksi=? AND status_transaksi='AKTIF'",t.get("dihitung"),t.get("durasi_menit"),total,metode,memberAktif?t.get("id_member"):null,petugas,t.get("id_transaksi"))!=1)
                     throw new ValidationException("Transaksi sudah diproses.");
                 if(tulis(c,"UPDATE slot_parkir SET status='TERSEDIA',catatan='-' WHERE kode_slot=? AND status='TERISI'",t.get("kode_slot"))!=1)
                     throw new ValidationException("Slot tidak sesuai. Pembayaran dibatalkan, periksa status slot.");

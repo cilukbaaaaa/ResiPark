@@ -55,7 +55,10 @@ public class DashboardHandler extends BaseHandler {
         int mobilPersen = hitungPersen(mobilTerisi, mobilTotal);
 
         ArrayList<TransaksiAktif> transaksiAktif = dashboardService.ambilTransaksiAktif();
-        double pendapatanHariIni = dashboardService.hitungPendapatanHariIni();
+        double pendapatanParkirHariIni = dashboardService.hitungPendapatanParkirHariIni();
+        double pendapatanPerpanjanganHariIni = dashboardService.hitungPendapatanPerpanjanganHariIni();
+        int jumlahPerpanjanganHariIni = dashboardService.hitungPerpanjanganHariIni();
+        double pendapatanHariIni = pendapatanParkirHariIni + pendapatanPerpanjanganHariIni;
         int jumlahSelesaiHariIni = dashboardService.hitungTransaksiSelesaiHariIni();
 
         StringBuilder txJson = new StringBuilder("[");
@@ -93,6 +96,9 @@ public class DashboardHandler extends BaseHandler {
                 + "},"
                 + "\"pendapatan\":{"
                 + "\"totalHariIni\":" + pendapatanHariIni + ","
+                + "\"parkirHariIni\":" + pendapatanParkirHariIni + ","
+                + "\"perpanjanganHariIni\":" + pendapatanPerpanjanganHariIni + ","
+                + "\"jumlahPerpanjanganHariIni\":" + jumlahPerpanjanganHariIni + ","
                 + "\"jumlahTransaksiSelesai\":" + jumlahSelesaiHariIni + ","
                 + "\"jumlahTransaksiAktif\":" + transaksiAktif.size()
                 + "},"

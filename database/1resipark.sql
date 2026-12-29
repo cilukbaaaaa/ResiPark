@@ -434,8 +434,8 @@ CREATE TABLE IF NOT EXISTS tarif (
   inap INT UNSIGNED NOT NULL DEFAULT 0,
   CHECK (per_jam>0 AND diskon_member<=100)
 ) ENGINE=InnoDB;
-INSERT IGNORE INTO tarif(jenis_kendaraan,per_jam) VALUES ('MOTOR',3000),('MOBIL',5000);
-ALTER TABLE transaksi_parkir MODIFY metode_bayar ENUM('TUNAI','QRIS','TRANSFER','SALDO_MEMBER','DEBIT') NOT NULL DEFAULT 'TUNAI';
+INSERT INTO tarif(jenis_kendaraan,per_jam,diskon_member) VALUES ('MOTOR',3000,100),('MOBIL',5000,100) ON DUPLICATE KEY UPDATE diskon_member=VALUES(diskon_member);
+ALTER TABLE transaksi_parkir MODIFY metode_bayar ENUM('TUNAI','QRIS','TRANSFER','SALDO_MEMBER','DEBIT','GRATIS_MEMBER') NOT NULL DEFAULT 'TUNAI';
 CREATE TABLE IF NOT EXISTS pembayaran (
   id_transaksi INT PRIMARY KEY,
   dasar BIGINT NOT NULL,
@@ -448,4 +448,41 @@ CREATE TABLE IF NOT EXISTS pembayaran (
   waktu_validasi DATETIME NOT NULL,
   CONSTRAINT fk_bayar_transaksi FOREIGN KEY (id_transaksi) REFERENCES transaksi_parkir(id_transaksi)
 ) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS perpanjangan_member (
+  id_perpanjangan INT AUTO_INCREMENT PRIMARY KEY,
+  id_member INT NOT NULL,
+  jumlah_bulan INT NOT NULL,
+  tarif_per_bulan DOUBLE NOT NULL,
+  total_biaya DOUBLE NOT NULL,
+  metode_bayar ENUM('TUNAI','QRIS','TRANSFER','DEBIT') NOT NULL DEFAULT 'TUNAI',
+  berlaku_mulai_baru DATE NOT NULL,
+  berlaku_hingga_lama DATE NULL,
+  berlaku_hingga_baru DATE NOT NULL,
+  referensi VARCHAR(60) NOT NULL,
+  keterangan VARCHAR(255) DEFAULT '-',
+  dicatat_oleh VARCHAR(100) DEFAULT '-',
+  waktu_perpanjangan DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_ext_member FOREIGN KEY (id_member) REFERENCES member(id_member)
+    ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO perpanjangan_member (id_member,jumlah_bulan,tarif_per_bulan,total_biaya,metode_bayar,berlaku_mulai_baru,berlaku_hingga_lama,berlaku_hingga_baru,referensi,keterangan,dicatat_oleh,waktu_perpanjangan)
+SELECT m.id_member,1,150000,150000,'TRANSFER',m.berlaku_mulai,DATE_SUB(m.berlaku_hingga, INTERVAL 1 MONTH),m.berlaku_hingga,'EXT-202612-001','Perpanjangan membership mobil 1 bulan','Raka Pratama',DATE_SUB(NOW(), INTERVAL 15 DAY)
+FROM member m
+WHERE m.nomor_kartu='MBR-2026-0002'
+  AND NOT EXISTS (SELECT 1 FROM perpanjangan_member p WHERE p.referensi='EXT-202612-001');
+CREATE TABLE IF NOT EXISTS member_kendaraan (
+  id_member_kendaraan INT AUTO_INCREMENT PRIMARY KEY,
+  id_member INT NOT NULL,
+  plat_nomor VARCHAR(20) NOT NULL,
+  jenis_kendaraan ENUM('MOTOR','MOBIL') NOT NULL DEFAULT 'MOTOR',
+  keterangan VARCHAR(120) DEFAULT '-',
+  dibuat_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_mk_member_plat (id_member, plat_nomor),
+  KEY idx_mk_plat (plat_nomor),
+  CONSTRAINT fk_mk_member FOREIGN KEY (id_member) REFERENCES member(id_member)
+    ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT IGNORE INTO member_kendaraan (id_member, plat_nomor, jenis_kendaraan, keterangan)
+SELECT id_member, UPPER(TRIM(plat_nomor)), jenis_kendaraan, 'Kendaraan utama'
+FROM member WHERE plat_nomor IS NOT NULL AND TRIM(plat_nomor) <> '' AND TRIM(plat_nomor) <> '-';
 -- Akhir operasional ResiPark

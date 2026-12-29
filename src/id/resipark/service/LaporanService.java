@@ -3,6 +3,7 @@ package id.resipark.service;
 import id.resipark.config.KoneksiDatabase;
 import id.resipark.model.MemberCard;
 import id.resipark.model.ParkingArea;
+import id.resipark.model.PerpanjanganMember;
 import id.resipark.model.RekapPendapatan;
 import id.resipark.model.SlotParkir;
 import id.resipark.model.TransaksiLaporan;
@@ -21,8 +22,8 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Service untuk Riwayat Parkir Khusus Member serta Laporan Pendapatan & Rekap Harian/Bulanan
- * dengan filter tanggal, area, jenis kendaraan, metode bayar, dan ekspor CSV/PDF.
+ * Service untuk Riwayat Parkir Khusus Member serta Laporan Pendapatan & Rekap Harian/Bulanan.
+ * Menggabungkan pendapatan parkir dan pendapatan perpanjangan kartu member.
  */
 public class LaporanService {
     private final KoneksiDatabase koneksi;
@@ -52,7 +53,7 @@ public class LaporanService {
 
         transaksiMemori.add(tx(1, "PK-20261215-0001", "D 4412 ABC", "MOTOR", "M-02", null, "TUNAI",
                 d0 + " 08:15:00", null, 0, "AKTIF"));
-        transaksiMemori.add(tx(2, "PK-20261215-0002", "D 9876 DIN", "MOTOR", "M-03", 1, "SALDO_MEMBER",
+        transaksiMemori.add(tx(2, "PK-20261215-0002", "D 9876 DIN", "MOTOR", "M-03", 1, "GRATIS_MEMBER",
                 d0 + " 17:30:00", null, 0, "AKTIF"));
         transaksiMemori.add(tx(3, "PK-20261215-0003", "B 1234 XYZ", "MOBIL", "C-05", null, "QRIS",
                 d0 + " 13:00:00", null, 0, "AKTIF"));
@@ -61,24 +62,24 @@ public class LaporanService {
         transaksiMemori.add(tx(5, "PK-20261215-0005", "D 3301 ZXC", "MOTOR", "M-01", null, "TUNAI",
                 d0 + " 10:10:00", d0 + " 12:00:00", 6000, "SELESAI"));
 
-        transaksiMemori.add(tx(6, "PK-20261214-0003", "B 2104 BUD", "MOBIL", "C-04", 2, "SALDO_MEMBER",
-                d1 + " 07:40:00", d1 + " 18:10:00", 25000, "SELESAI"));
+        transaksiMemori.add(tx(6, "PK-20261214-0003", "B 2104 BUD", "MOBIL", "C-04", 2, "GRATIS_MEMBER",
+                d1 + " 07:40:00", d1 + " 18:10:00", 0, "SELESAI"));
         transaksiMemori.add(tx(7, "PK-20261214-0004", "B 8890 FGH", "MOBIL", "C-06", null, "TRANSFER",
                 d1 + " 11:00:00", d1 + " 15:00:00", 20000, "SELESAI"));
-        transaksiMemori.add(tx(8, "PK-20261212-0002", "D 9876 DIN", "MOTOR", "M-03", 1, "SALDO_MEMBER",
-                d2 + " 19:00:00", d2 + " 23:45:00", 12000, "SELESAI"));
+        transaksiMemori.add(tx(8, "PK-20261212-0002", "D 9876 DIN", "MOTOR", "M-03", 1, "GRATIS_MEMBER",
+                d2 + " 19:00:00", d2 + " 23:45:00", 0, "SELESAI"));
         transaksiMemori.add(tx(9, "PK-20261212-0003", "D 5567 RTY", "MOTOR", "M-04", null, "QRIS",
                 d2 + " 09:15:00", d2 + " 11:30:00", 6000, "SELESAI"));
-        transaksiMemori.add(tx(10, "PK-20261210-0001", "B 2104 BUD", "MOBIL", "C-02", 2, "SALDO_MEMBER",
-                d4 + " 08:00:00", d4 + " 16:00:00", 30000, "SELESAI"));
-        transaksiMemori.add(tx(11, "PK-20261208-0001", "D 9876 DIN", "MOTOR", "M-03", 1, "SALDO_MEMBER",
-                d7 + " 08:20:00", d7 + " 10:15:00", 6000, "SELESAI"));
+        transaksiMemori.add(tx(10, "PK-20261210-0001", "B 2104 BUD", "MOBIL", "C-02", 2, "GRATIS_MEMBER",
+                d4 + " 08:00:00", d4 + " 16:00:00", 0, "SELESAI"));
+        transaksiMemori.add(tx(11, "PK-20261208-0001", "D 9876 DIN", "MOTOR", "M-03", 1, "GRATIS_MEMBER",
+                d7 + " 08:20:00", d7 + " 10:15:00", 0, "SELESAI"));
         transaksiMemori.add(tx(12, "PK-20261208-0002", "D 3055 CTR", "MOTOR", "M-06", 3, "TUNAI",
                 d7 + " 12:00:00", d7 + " 14:40:00", 8000, "SELESAI"));
         transaksiMemori.add(tx(13, "PK-20261125-0001", "B 4011 AND", "MOBIL", "C-09", 4, "TRANSFER",
                 d25 + " 09:00:00", d25 + " 17:00:00", 35000, "SELESAI"));
-        transaksiMemori.add(tx(14, "PK-20261120-0001", "D 9876 DIN", "MOTOR", "M-05", 1, "QRIS",
-                d30 + " 10:00:00", d30 + " 13:00:00", 9000, "SELESAI"));
+        transaksiMemori.add(tx(14, "PK-20261120-0001", "D 9876 DIN", "MOTOR", "M-05", 1, "GRATIS_MEMBER",
+                d30 + " 10:00:00", d30 + " 13:00:00", 0, "SELESAI"));
         transaksiMemori.add(tx(15, "PK-20261118-0001", "B 7722 WXY", "MOBIL", "C-10", null, "TUNAI",
                 d32 + " 13:15:00", d32 + " 17:45:00", 25000, "SELESAI"));
     }
@@ -250,50 +251,71 @@ public class LaporanService {
         return hasil;
     }
 
+    public ArrayList<PerpanjanganMember> ambilPerpanjanganFilter(
+            String tglMulai, String tglSelesai, Integer idAreaFilter,
+            String jenisFilter, String metodeFilter, String statusFilter, String kataKunci) {
+        String statusNorm = norm(statusFilter);
+        String metodeNorm = norm(metodeFilter);
+        // Perpanjangan member selalu transaksi selesai, tidak terikat area fisik, dan bukan metode gratis member.
+        if ("AKTIF".equals(statusNorm) || (idAreaFilter != null && idAreaFilter > 0)
+                || "GRATIS_MEMBER".equals(metodeNorm)) {
+            return new ArrayList<>();
+        }
+        return memberService.ambilPerpanjangan(null, metodeFilter, jenisFilter, tglMulai, tglSelesai, kataKunci);
+    }
+
     public ArrayList<TransaksiLaporan> ambilRiwayatParkirMember(
             Integer idMember, String tglMulai, String tglSelesai, String kataKunci) {
         return ambilTransaksiFilter(tglMulai, tglSelesai, null, null, null, null, idMember, true, kataKunci);
     }
 
-    public ArrayList<RekapPendapatan> buatRekap(ArrayList<TransaksiLaporan> transaksi, String modeRekap) {
+    public ArrayList<RekapPendapatan> buatRekap(ArrayList<TransaksiLaporan> transaksi,
+                                                ArrayList<PerpanjanganMember> perpanjangan,
+                                                String modeRekap) {
         boolean bulanan = "BULANAN".equalsIgnoreCase(modeRekap);
         TreeMap<String, RekapPendapatan> map = new TreeMap<>(Comparator.reverseOrder());
 
         for (TransaksiLaporan tx : transaksi) {
             String tgl = tx.getTanggalAcuan();
-            if (tgl.isEmpty()) {
-                tgl = "TIDAK_DIKETAHUI";
-            }
+            if (tgl.isEmpty()) tgl = "TIDAK_DIKETAHUI";
             String key = bulanan ? (tgl.length() >= 7 ? tgl.substring(0, 7) : tgl) : tgl;
-            RekapPendapatan baris = map.computeIfAbsent(key, RekapPendapatan::new);
-            baris.tambahkan(tx);
+            map.computeIfAbsent(key, RekapPendapatan::new).tambahkan(tx);
+        }
+        for (PerpanjanganMember ext : perpanjangan) {
+            String tgl = ext.getTanggalAcuan();
+            if (tgl.isEmpty()) tgl = "TIDAK_DIKETAHUI";
+            String key = bulanan ? (tgl.length() >= 7 ? tgl.substring(0, 7) : tgl) : tgl;
+            map.computeIfAbsent(key, RekapPendapatan::new).tambahkanPerpanjangan(ext);
         }
         return new ArrayList<>(map.values());
     }
 
-    public byte[] eksporCsv(ArrayList<TransaksiLaporan> transaksi, ArrayList<RekapPendapatan> rekap, String modeRekap, String infoFilter) {
+    public byte[] eksporCsv(ArrayList<TransaksiLaporan> transaksi, ArrayList<PerpanjanganMember> perpanjangan,
+                            ArrayList<RekapPendapatan> rekap, String modeRekap, String infoFilter) {
         StringBuilder sb = new StringBuilder();
-        // UTF-8 BOM agar Excel langsung membaca karakter & pemisah dengan benar
         sb.append('\uFEFF');
         sb.append(CsvUtil.row("LAPORAN PENDAPATAN & REKAP " + modeRekap + " - RESIPARK"));
         sb.append(CsvUtil.row("Filter", infoFilter));
+        sb.append(CsvUtil.row("Catatan", "Member dengan kartu aktif bebas keluar-masuk GRATIS. Kartu tidak diperpanjang/kedaluwarsa dikenakan tarif normal. Pendapatan perpanjangan kartu member termasuk dalam Total Pendapatan."));
         sb.append("\r\n");
 
         sb.append(CsvUtil.row("REKAP " + modeRekap));
-        sb.append(CsvUtil.row("Periode", "Jumlah Transaksi", "Total Pendapatan", "Pendapatan Motor",
-                "Pendapatan Mobil", "Tunai", "QRIS", "Transfer", "Debit", "Saldo Member"));
+        sb.append(CsvUtil.row("Periode", "Tx Parkir", "Gratis Member", "Perpanjangan",
+                "Pendapatan Parkir", "Pendapatan Perpanjangan", "Total Pendapatan",
+                "Motor", "Mobil", "Tunai", "QRIS", "Transfer", "Debit"));
         for (RekapPendapatan r : rekap) {
             sb.append(CsvUtil.row(
-                    r.getPeriode(), r.getJumlahTransaksi(),
+                    r.getPeriode(), r.getJumlahTransaksi(), r.getJumlahGratisMember(), r.getJumlahPerpanjangan(),
+                    Math.round(r.getPendapatanParkir()), Math.round(r.getPendapatanPerpanjangan()),
                     Math.round(r.getTotalPendapatan()), Math.round(r.getPendapatanMotor()),
                     Math.round(r.getPendapatanMobil()), Math.round(r.getPendapatanTunai()),
-                    Math.round(r.getPendapatanQris()), Math.round(r.getPendapatanTransfer()), Math.round(r.getPendapatanDebit()),
-                    Math.round(r.getPendapatanSaldoMember())
+                    Math.round(r.getPendapatanQris()), Math.round(r.getPendapatanTransfer()),
+                    Math.round(r.getPendapatanDebit())
             ));
         }
 
         sb.append("\r\n");
-        sb.append(CsvUtil.row("DETAIL TRANSAKSI"));
+        sb.append(CsvUtil.row("DETAIL TRANSAKSI PARKIR"));
         sb.append(CsvUtil.row("Kode Tiket", "Plat Nomor", "Jenis Kendaraan", "Kode Area", "Nama Area",
                 "Kode Slot", "Member / Tipe", "No. Kartu Member", "Unit Apartemen",
                 "Metode Bayar", "Waktu Masuk", "Waktu Keluar", "Status", "Total Biaya"));
@@ -306,29 +328,63 @@ public class LaporanService {
                     t.getStatusTransaksi(), Math.round(t.getTotalBiaya())
             ));
         }
+
+        sb.append("\r\n");
+        sb.append(CsvUtil.row("DETAIL PERPANJANGAN KARTU MEMBER"));
+        sb.append(CsvUtil.row("Referensi", "No. Kartu", "Nama Member", "Unit Apartemen", "Plat Nomor",
+                "Jenis Kendaraan", "Durasi (Bulan)", "Berlaku Lama", "Berlaku Baru",
+                "Metode Bayar", "Dicatat Oleh", "Waktu Perpanjangan", "Total Biaya"));
+        for (PerpanjanganMember ext : perpanjangan) {
+            sb.append(CsvUtil.row(
+                    ext.getReferensi(), ext.getNomorKartu(), ext.getNamaMember(), ext.getUnitApartemen(),
+                    ext.getPlatNomor(), ext.getJenisKendaraan(), ext.getJumlahBulan(),
+                    ext.getBerlakuHinggaLama() == null ? "-" : ext.getBerlakuHinggaLama(),
+                    ext.getBerlakuHinggaBaru(), ext.getMetodeBayar(),
+                    ext.getDicatatOleh(), ext.getWaktuPerpanjangan(), Math.round(ext.getTotalBiaya())
+            ));
+        }
         return sb.toString().getBytes(StandardCharsets.UTF_8);
     }
 
-    public byte[] eksporPdf(ArrayList<TransaksiLaporan> transaksi, ArrayList<RekapPendapatan> rekap, String modeRekap, String infoFilter) {
-        double total = 0, motor = 0, mobil = 0, tunai = 0, qris = 0, transfer = 0, debit = 0, saldoMember = 0;
+    public byte[] eksporPdf(ArrayList<TransaksiLaporan> transaksi, ArrayList<PerpanjanganMember> perpanjangan,
+                            ArrayList<RekapPendapatan> rekap, String modeRekap, String infoFilter) {
+        double totalParkir = 0, totalExt = 0, motor = 0, mobil = 0;
+        double tunai = 0, qris = 0, transfer = 0, debit = 0;
+        int gratisMember = 0;
         for (TransaksiLaporan t : transaksi) {
             double b = t.getTotalBiaya();
-            total += b;
+            totalParkir += b;
             if ("MOTOR".equalsIgnoreCase(t.getJenisKendaraan())) motor += b;
             else if ("MOBIL".equalsIgnoreCase(t.getJenisKendaraan())) mobil += b;
 
             String m = t.getMetodeBayar() == null ? "" : t.getMetodeBayar().toUpperCase();
             switch (m) {
+                case "GRATIS_MEMBER": gratisMember++; break;
                 case "QRIS": qris += b; break;
                 case "TRANSFER": transfer += b; break;
                 case "DEBIT": debit += b; break;
-                case "SALDO_MEMBER": saldoMember += b; break;
+                case "SALDO_MEMBER": break;
+                default: tunai += b; break;
+            }
+        }
+        for (PerpanjanganMember ext : perpanjangan) {
+            double b = ext.getTotalBiaya();
+            totalExt += b;
+            if ("MOTOR".equalsIgnoreCase(ext.getJenisKendaraan())) motor += b;
+            else if ("MOBIL".equalsIgnoreCase(ext.getJenisKendaraan())) mobil += b;
+
+            String m = ext.getMetodeBayar() == null ? "" : ext.getMetodeBayar().toUpperCase();
+            switch (m) {
+                case "QRIS": qris += b; break;
+                case "TRANSFER": transfer += b; break;
+                case "DEBIT": debit += b; break;
                 default: tunai += b; break;
             }
         }
         return PdfReportUtil.buildLaporanPendapatanPdf(
-                transaksi, rekap, modeRekap, infoFilter,
-                total, motor, mobil, tunai, qris, transfer, debit, saldoMember
+                transaksi, perpanjangan, rekap, modeRekap, infoFilter,
+                totalParkir + totalExt, totalParkir, totalExt, gratisMember,
+                motor, mobil, tunai, qris, transfer, debit
         );
     }
 

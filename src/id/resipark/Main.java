@@ -37,8 +37,8 @@ public class Main {
         KoneksiDatabase koneksi = new KoneksiDatabase();
         AuthService authService = new AuthService(koneksi);
         AreaSlotService areaSlotService = new AreaSlotService(koneksi);
-        DashboardService dashboardService = new DashboardService(koneksi, areaSlotService);
         MemberService memberService = new MemberService(koneksi);
+        DashboardService dashboardService = new DashboardService(koneksi, areaSlotService, memberService);
         KendaraanService kendaraanService = new KendaraanService(koneksi);
         OperasionalGateService gateService = new OperasionalGateService(koneksi, areaSlotService, kendaraanService);
         LaporanService laporanService = new LaporanService(koneksi, areaSlotService, memberService);
@@ -75,6 +75,7 @@ public class Main {
             server.createContext("/api/areas", areaSlotHandler);
             server.createContext("/api/slots", areaSlotHandler);
             server.createContext("/api/members", memberHandler);
+            server.createContext("/api/perpanjangan", memberHandler);
             server.createContext("/api/mutasi", memberHandler);
             server.createContext("/api/riwayat-parkir-member", memberHandler);
             server.createContext("/api/member/", memberHandler);

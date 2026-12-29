@@ -277,6 +277,7 @@ th {
 .badge-AKTIF { background: #dcfce7; color: #166534; }
 .badge-NONAKTIF { background: #e5e7eb; color: #374151; }
 .badge-KEDALUWARSA { background: #fee2e2; color: #991b1b; }
+.badge-DIBLOKIR { background: #991b1b; color: #ffffff; }
 .badge-SELESAI { background: #dbeafe; color: #1e40af; }
 .badge-MASUK { background: #dcfce7; color: #166534; }
 .badge-KELUAR { background: #fee2e2; color: #991b1b; }
@@ -287,7 +288,9 @@ th {
 .badge-TUNAI { background: #e2e8f0; color: #1e293b; }
 .badge-QRIS { background: #cffafe; color: #155e75; }
 .badge-TRANSFER { background: #e0e7ff; color: #3730a3; }
-.badge-SALDO_MEMBER { background: #dcfce7; color: #166534; }
+.badge-DEBIT { background: #ede9fe; color: #5b21b6; }
+.badge-GRATIS_MEMBER { background: #dcfce7; color: #166534; }
+.badge-SALDO_MEMBER { background: #e2e8f0; color: #475569; }
 .badge-DISETUJUI { background: #dcfce7; color: #166534; }
 .badge-MENUNGGU { background: #fef3c7; color: #92400e; }
 .badge-DITOLAK { background: #fee2e2; color: #991b1b; }

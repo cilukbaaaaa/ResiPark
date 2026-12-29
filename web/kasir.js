@@ -1,4 +1,6 @@
 // Tampilan pembayaran hanya menerima hasil hitung server.
+// Konsep ResiPark: kartu member aktif bebas keluar-masuk GRATIS selama masa berlaku aktif.
+// Kartu kedaluwarsa / tidak diperpanjang / nonaktif dikenakan tarif normal.
 const kasir = (() => {
     const el = id => document.getElementById(id);
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
@@ -9,6 +11,7 @@ const kasir = (() => {
     const data = form => Object.fromEntries(new FormData(form));
     const publik = !!el('formPublik');
     let daftar=[], tagihan=null, urut=0, sibuk=false;
+
     async function api(path,body,method='POST'){
         const opsi={method,headers:{'Content-Type':'application/json'}};
         if(body) opsi.body=JSON.stringify(body);
@@ -16,29 +19,54 @@ const kasir = (() => {
         if(!res.sukses)throw new Error(res.pesan);
         return res.data;
     }
+
+    function labelStatusKartu(t){
+        if(t.memberAktif) return 'Aktif — GRATIS'+(t.berlakuHinggaKartu?' s.d. '+t.berlakuHinggaKartu:'');
+        if(t.statusKartuMember==='DIBLOKIR'||t.statusKartuMember==='KEDALUWARSA'){
+            const telat=Number(t.terlambatHari||0);
+            return 'DIBLOKIR — Telat perpanjang'+(telat>0?' '+telat+' hari':'')+' (Dihitung TAMU)';
+        }
+        if(t.statusKartuMember==='NONAKTIF') return 'Nonaktif / Diblokir (Dihitung TAMU)';
+        return 'Tamu / Non-Member (Tarif normal)';
+    }
+
+    function labelMetode(m){
+        const u=String(m||'-').toUpperCase();
+        if(u==='GRATIS_MEMBER') return 'GRATIS MEMBER';
+        if(u==='SALDO_MEMBER') return 'RIWAYAT LAMA (SALDO)';
+        return u.replace('_',' ');
+    }
+
     function rincian(t){
         const selesai=t.status_transaksi==='SELESAI';
         const menit=Number(t.durasi_menit);
         const hari=Math.floor(menit/1440);
         const durasi=(hari?hari+' hari ':'')+Math.floor(menit%1440/60)+' jam '+menit%60+' menit';
+        const gratis=Number(t.total_biaya)===0 && (t.memberAktif || String(t.metode_bayar).toUpperCase()==='GRATIS_MEMBER');
         return '<article class="kas-slip"><div class="kas-cap"><strong>ResiPark</strong><span>'+
-            (selesai?'LUNAS':'ESTIMASI')+'</span></div><h3>'+esc(t.kode_tiket)+'</h3>'+
+            (selesai?(gratis?'GRATIS MEMBER':'LUNAS'):(gratis?'GRATIS':'ESTIMASI'))+'</span></div><h3>'+esc(t.kode_tiket)+'</h3>'+
             baris('Kendaraan',t.plat_nomor+' · '+t.jenis_kendaraan)+baris('Slot',t.kode_slot)+
             baris('Masuk',waktu(t.waktu_masuk))+baris(selesai?'Keluar':'Dihitung',waktu(selesai?t.waktu_keluar:t.dihitung))+
             baris('Durasi',durasi)+
             (selesai?'':baris('Jam setelah pembulatan',Math.max(1,Math.ceil(menit/60))+' jam'))+
-            (t.memberAktif!=null?baris('Kartu member',t.memberAktif?'Aktif':'Tarif reguler'):'')+'<hr>'+(t.dasar!=null?baris('Biaya parkir',rp(t.dasar))+baris('Diskon member','− '+rp(t.potongan))+
+            (t.memberAktif!=null||t.statusKartuMember?baris('Kartu member',labelStatusKartu(t)):'')+'<hr>'+
+            (t.dasar!=null?baris('Biaya parkir normal',rp(t.dasar))+
+            baris('Bebas biaya member aktif',Number(t.potongan)>0?'− '+rp(t.potongan):'Rp0')+
             baris('Tiket hilang',rp(t.hilang))+baris('Inap'+(t.malam!=null?' ('+t.malam+' malam)':''),rp(t.inap)):'')+
-            '<div class="kas-total">'+baris(selesai?'Total dibayar':'Total saat ini',rp(t.total_biaya))+'</div>'+
-            (selesai?baris('Metode',String(t.metode_bayar||"-").replace('_',' '))+
+            '<div class="kas-total">'+baris(selesai?'Total dibayar':'Total saat ini',gratis?'GRATIS (Rp0)':rp(t.total_biaya))+'</div>'+
+            (selesai?baris('Metode',labelMetode(t.metode_bayar))+
               (t.diterima!=null && t.metode_bayar==='TUNAI'?baris('Diterima',rp(t.diterima))+baris('Kembali',rp(t.diterima-t.total_biaya)):'')+
               (t.referensi?baris('Referensi',t.referensi):'')+
               (t.petugas_keluar?baris('Petugas',t.petugas_keluar):'')+
               (t.referensi?.startsWith('SIM-')?'<p>Simulasi pembayaran. Tidak ada transfer uang.</p>':''):
-              (hari?'<p>Parkir sudah melewati 24 jam. Durasi dihitung sejak kendaraan masuk. Batas biaya berlaku jika diaktifkan admin.</p>':'')+
-              (t.memberAktif&&Number(t.potongan)===0?'<p>Kartu aktif. Tarif ini tidak memberikan potongan saat ini.</p>':'')+
-              '<p>Biaya akhir dihitung ketika petugas memvalidasi pembayaran.</p>')+'</article>';
+              (t.memberAktif
+                ? '<p style="color:#166534;"><strong>Kartu member AKTIF.</strong> Bebas keluar-masuk GRATIS selama masa berlaku kartu aktif.'+(Number(t.hilang)>0?' Denda tiket hilang tetap berlaku.':'')+'</p>'
+                : (t.statusKartuMember==='DIBLOKIR'||t.statusKartuMember==='KEDALUWARSA'||t.statusKartuMember==='NONAKTIF'
+                    ? '<p style="color:#991b1b;"><strong>Kartu member '+esc(t.statusKartuMember)+'.</strong> Kartu tidak dapat digunakan karena telat perpanjang/nonaktif. Kendaraan <strong>dihitung sebagai TAMU</strong> dengan tarif normal.</p>'
+                    : (hari?'<p>Parkir sudah melewati 24 jam. Batas biaya berlaku jika diaktifkan admin.</p>':'')))+
+              '<p>Status akhir dikonfirmasi ketika petugas memvalidasi keluar kendaraan.</p>')+'</article>';
     }
+
     function cetak(t){
         const box=el('kasCetak');
         box.innerHTML=rincian(t);
@@ -52,6 +80,11 @@ const kasir = (() => {
         btn.onclick=()=>cetak(t);
         return btn;
     }
+
+    function modeGratisAktif(t){
+        return !!(t && t.memberAktif && Number(t.total_biaya)===0);
+    }
+
     function hasil(t){
         tagihan=t;
         const selesai=t.status_transaksi==='SELESAI';
@@ -61,12 +94,29 @@ const kasir = (() => {
             el('kasBayar').hidden=selesai;
             if(!selesai){
                 el('kasBayar').reset();
-                el('kasMember').disabled=!t.memberAktif;
-                el('kasTunai').value=t.total_biaya;
-                metodeGanti();
+                const gratis=modeGratisAktif(t);
+                const wrapMetode=el('kasWrapMetode');
+                const infoGratis=el('kasInfoGratis');
+                if(wrapMetode) wrapMetode.hidden=gratis;
+                if(infoGratis) infoGratis.hidden=!gratis;
+                if(gratis){
+                    el('kasBagTunai').hidden=true;
+                    el('kasTunai').required=false;
+                    el('kasTunai').disabled=true;
+                    el('kasSim').hidden=true;
+                    el('kasSimOK').required=false;
+                    el('kasKirim').textContent='Validasi keluar (Gratis Member)';
+                    el('kasKirim').disabled=false;
+                    el('kasError').textContent='';
+                } else {
+                    el('kasKirim').textContent='Validasi pembayaran & keluarkan kendaraan';
+                    el('kasTunai').value=t.total_biaya;
+                    metodeGanti();
+                }
             }
         }
     }
+
     function reset(){
         if(sibuk)return;
         urut++;tagihan=null;el('kasHasil').replaceChildren();el('kasPesan').textContent='';
@@ -89,21 +139,13 @@ const kasir = (() => {
         }catch(e){if(id===urut)el('kasPesan').textContent=e.message}
     }
     function metodeGanti(){
+        if(!tagihan || modeGratisAktif(tagihan)) return;
         const m=el('kasMetode').value;
         el('kasValid').checked=false;
         el('kasSimOK').checked=false;
         el('kasBagTunai').hidden=m!=='TUNAI';
         el('kasTunai').required=m==='TUNAI';
-        el('kasBagSaldo').hidden=m!=='SALDO_MEMBER';
-        el('kasKartu').required=m==='SALDO_MEMBER';
-        el('kasKartu').disabled=m!=='SALDO_MEMBER';
         el('kasTunai').disabled=m!=='TUNAI';
-        const kurang=Number(tagihan.total_biaya)-Number(tagihan.saldo);
-        const tidakCukup=m==='SALDO_MEMBER' && kurang>0;
-        el('kasSaldo').textContent='Saldo tersedia '+rp(tagihan.saldo)+(tidakCukup?
-            '. Kurang '+rp(kurang)+'. Pilih metode lain atau top-up, lalu klik Hitung lagi.':'');
-        el('kasSaldo').className=tidakCukup?'text-danger':'text-success';
-        el('kasKirim').disabled=tidakCukup;
         el('kasSim').hidden=!['QRIS','DEBIT'].includes(m);
         el('kasSimOK').required=!el('kasSim').hidden;
         el('kasQR').innerHTML=m==='QRIS'?ResiParkQR.createSvg('SIMULASI|RESIPARK|'+tagihan.kode_tiket+'|'+tagihan.total_biaya,144):'';
@@ -112,8 +154,10 @@ const kasir = (() => {
         kembali();
     }
     function kembali(){
+        if(!tagihan || modeGratisAktif(tagihan)) return;
         const sisa=Number(el('kasTunai').value)-tagihan.total_biaya;
         if(el('kasMetode').value==='TUNAI') el('kasKirim').disabled=sisa<0;
+        else el('kasKirim').disabled=false;
         el('kasKembali').className=sisa<0?'text-danger':'text-success';
         el('kasKembali').textContent=(sisa>=0?'Kembalian ':'Kurang ')+rp(Math.abs(sisa));
     }
@@ -121,8 +165,16 @@ const kasir = (() => {
         e.preventDefault();
         if(sibuk||!tagihan||el('kasKirim').disabled)return;
         const form=e.currentTarget;
-        const body={...data(form),q:tagihan.kode_tiket,total:tagihan.total_biaya,
-            hilang:el('kasHilang').checked,validasi:el('kasValid').checked,simulasi:el('kasSimOK').checked};
+        const gratis=modeGratisAktif(tagihan);
+        const body={
+            ...data(form),
+            metode: gratis ? 'GRATIS_MEMBER' : el('kasMetode').value,
+            q:tagihan.kode_tiket,
+            total:tagihan.total_biaya,
+            hilang:el('kasHilang').checked,
+            validasi:el('kasValid').checked,
+            simulasi:gratis ? true : el('kasSimOK').checked
+        };
         sibuk=true;
         el('kasKirim').disabled=true;
         el('formGateOutLookup').inert=true;
@@ -130,22 +182,25 @@ const kasir = (() => {
         try{
             const t=await api('/api/gate/out',body);
             hasil(t);
-            document.getElementById('eTicketResult').classList.add('hidden');
-            el('kasPesan').textContent='Pembayaran berhasil. Slot '+t.kode_slot+' tersedia kembali.';
+            document.getElementById('eTicketResult')?.classList.add('hidden');
+            el('kasPesan').textContent=gratis
+                ? 'Akses keluar GRATIS member tervalidasi. Slot '+t.kode_slot+' tersedia kembali.'
+                : 'Pembayaran berhasil. Slot '+t.kode_slot+' tersedia kembali.';
             el('kasHasil').scrollIntoView({block:'nearest'});
             Promise.all([muatDashboard(),muatAreaDanSlot(),muatTransaksiGate()]).then(perbaruiOpsiSlotGateIn)
-                .catch(()=>tampilkanPesan('Pembayaran tersimpan. Muat ulang untuk menyegarkan daftar.','error'));
+                .catch(()=>tampilkanPesan('Transaksi tersimpan. Muat ulang untuk menyegarkan daftar.','error'));
         }catch(err){el('kasError').textContent=err.message}
         finally{sibuk=false;el('kasKirim').disabled=false;el('formGateOutLookup').inert=false}
     }
-    const label={per_jam:'Per jam',harian:'Maks. 24 jam',bulanan:'Maks. 30 hari',diskon_member:'Diskon member (%)',tiket_hilang:'Tiket hilang',inap:'Per malam'};
+
+    const label={per_jam:'Per jam',harian:'Maks. 24 jam',bulanan:'Maks. 30 hari',tiket_hilang:'Tiket hilang',inap:'Per malam'};
     function edit(t){
         const f=el('formTarif');
         f.reset();
         f.dataset.ubah=!!t;
         el('judulTarif').textContent=t?'Ubah tarif '+t.jenis_kendaraan.toLowerCase():'Tambah tarif';
         f.elements.jenis_kendaraan.disabled=!!t;
-        if(t)for(const [k,v] of Object.entries(t))f.elements[k].value=v;
+        if(t)for(const [k,v] of Object.entries(t)){if(f.elements[k])f.elements[k].value=v;}
         else f.elements.jenis_kendaraan.value=['MOTOR','MOBIL'].find(j=>!daftar.some(x=>x.jenis_kendaraan===j))||'MOTOR';
         el('tarifEditor').hidden=!t&&daftar.length===2;
     }
@@ -153,13 +208,14 @@ const kasir = (() => {
         try{
             daftar=await api('/api/tarif',null,'GET');
             el('tarifDaftar').innerHTML=daftar.map((t,i)=>'<div class="card"><h3>'+esc(t.jenis_kendaraan)+'</h3>'+
-                Object.keys(label).map(k=>baris(label[k],k==='diskon_member'?t[k]+'%':t[k]===0?'Nonaktif':rp(t[k]))).join('')+
+                Object.keys(label).map(k=>baris(label[k],t[k]===0?'Nonaktif':rp(t[k]))).join('')+
+                baris('Member kartu aktif','GRATIS (100%)')+
+                baris('Member kedaluwarsa/nonaktif','Tarif normal')+
                 '<div class="kas-aksi"><button class="btn" data-ubah="'+i+'">Ubah</button><button class="btn btn-danger" data-hapus="'+i+'">Hapus</button></div></div>').join('');
             edit(null);
         }catch(e){el('tarifPesan').textContent=e.message}
     }
     if(!publik){
-        // Riwayat member memakai pemeriksaan tiket publik, tanpa akses ke API kasir.
         const modal=el('tiketSaya'), isi=el('isiTiketSaya');
         let pemicu=null;
         function tutup(){
@@ -185,8 +241,8 @@ const kasir = (() => {
                 if(t.status_transaksi==='SELESAI')isi.append(tombolCetak(t));
             }catch(err){if(pemicu===btn)isi.textContent=err.message}
         };
-        el('tarifInputs').innerHTML=Object.keys(label).map(k=>'<label>'+label[k]+(k==='diskon_member'?'':' (Rp)')+
-            '<input type="number" required step="1" min="'+(k==='per_jam'?1:0)+'" max="'+(k==='diskon_member'?100:100000000)+'" name="'+k+'" value="0"></label>').join('');
+        el('tarifInputs').innerHTML=Object.keys(label).map(k=>'<label>'+label[k]+' (Rp)'+
+            '<input type="number" required step="1" min="'+(k==='per_jam'?1:0)+'" max="100000000" name="'+k+'" value="0"></label>').join('');
         el('tarifDaftar').onclick=async e=>{
             const {ubah,hapus}=e.target.dataset;
             if(ubah!=null){edit(daftar[ubah]);el('tarifEditor').scrollIntoView({block:'nearest'})}

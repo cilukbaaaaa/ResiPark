@@ -199,6 +199,10 @@ async function muatDashboard() {
         `Tersedia: ${c.tersedia} | Terisi: ${c.terisi} | Maintenance: ${c.maintenance}`;
 
     document.getElementById('statPendapatan').textContent = formatRupiah(d.pendapatan.totalHariIni);
+    const rinciEl = document.getElementById('statPendapatanRinci');
+    if (rinciEl) {
+        rinciEl.textContent = `Parkir: ${formatRupiah(d.pendapatan.parkirHariIni || 0)} • Perpanjangan Member: ${formatRupiah(d.pendapatan.perpanjanganHariIni || 0)} (${d.pendapatan.jumlahPerpanjanganHariIni || 0} kartu)`;
+    }
     document.getElementById('statTxSelesai').textContent = d.pendapatan.jumlahTransaksiSelesai;
     document.getElementById('statTxAktif').textContent = d.pendapatan.jumlahTransaksiAktif;
 

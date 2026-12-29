@@ -90,12 +90,20 @@ async function simulasiScanGateIn() {
         msgs.push(`<strong>Kendaraan Tamu:</strong> Plat ${escapeHtml(d.platNomor)} belum terdaftar di daftar kendaraan penghuni. Kartu aktif diperiksa saat pembayaran.`);
     }
 
-    if (d.jenisKartuAktif) {
+    if (d.statusKartuMember === 'AKTIF' && d.jenisKartuAktif) {
         if (!d.terdaftarPenghuni) {
             document.getElementById('gateInJenis').value = d.jenisKartuAktif;
             perbaruiOpsiSlotGateIn();
         }
-        msgs.push('<strong>Kartu member aktif</strong> untuk ' + escapeHtml(d.jenisKartuAktif) + '. Masa aktif dan diskon diperiksa lagi saat keluar.');
+        if (alertClass === 'alert-info') alertClass = 'alert-success';
+        msgs.push(`<strong>Kartu Member AKTIF (${escapeHtml(d.nomorKartuMember)}):</strong> Parkir <strong>GRATIS</strong> selama masa berlaku aktif s.d. <strong>${escapeHtml(d.berlakuHinggaMember)}</strong> (${escapeHtml(d.jenisKartuAktif)}).`);
+    } else if (d.statusKartuMember === 'DIBLOKIR' || d.statusKartuMember === 'KEDALUWARSA') {
+        alertClass = 'alert-error';
+        const telat = Number(d.terlambatHari || 0);
+        msgs.push(`<strong>KARTU MEMBER DIBLOKIR (${escapeHtml(d.nomorKartuMember)}):</strong> Telat memperpanjang${telat > 0 ? ` <strong>${telat} hari</strong>` : ''} (habis <strong>${escapeHtml(d.berlakuHinggaMember)}</strong>). Kartu tidak dapat digunakan dan kendaraan <strong>DIHITUNG SEBAGAI TAMU (tarif normal)</strong> sampai diperpanjang.`);
+    } else if (d.statusKartuMember === 'NONAKTIF') {
+        if (alertClass !== 'alert-error') alertClass = 'alert-warning';
+        msgs.push(`<strong>KARTU MEMBER NONAKTIF (${escapeHtml(d.nomorKartuMember)}):</strong> Kartu sedang diblokir/nonaktif. Kendaraan <strong>DIHITUNG SEBAGAI TAMU (tarif normal)</strong>.`);
     }
     if (d.catatanAktif && d.catatanAktif.length > 0) {
         d.catatanAktif.forEach(c => {

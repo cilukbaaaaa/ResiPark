@@ -1,5 +1,6 @@
 package id.resipark.util;
 
+import id.resipark.model.PerpanjanganMember;
 import id.resipark.model.RekapPendapatan;
 import id.resipark.model.TransaksiLaporan;
 import java.io.ByteArrayOutputStream;
@@ -25,17 +26,20 @@ public final class PdfReportUtil {
 
     public static byte[] buildLaporanPendapatanPdf(
             ArrayList<TransaksiLaporan> transaksi,
+            ArrayList<PerpanjanganMember> perpanjangan,
             ArrayList<RekapPendapatan> rekap,
             String modeRekap,
             String infoFilter,
             double totalPendapatan,
+            double totalParkir,
+            double totalPerpanjangan,
+            int jumlahGratisMember,
             double totalMotor,
             double totalMobil,
             double totalTunai,
             double totalQris,
             double totalTransfer,
-            double totalDebit,
-            double totalSaldoMember) {
+            double totalDebit) {
 
         ArrayList<String> pages = new ArrayList<>();
         StringBuilder page = new StringBuilder();
@@ -46,26 +50,26 @@ public final class PdfReportUtil {
         // Header banner
         drawRect(page, MARGIN_X, y - 48, CONTENT_WIDTH, 48, 0.118, 0.161, 0.231, true);
         drawText(page, MARGIN_X + 14, y - 20, "F2", 14, "ResiPark (Parkirku) - Laporan Pendapatan & Rekap " + modeRekap, 1, 1, 1);
-        drawText(page, MARGIN_X + 14, y - 37, "F1", 8.5, "Dicetak: " + waktuCetak + "   |   Filter: " + safeText(infoFilter, 95), 0.85, 0.88, 0.92);
+        drawText(page, MARGIN_X + 14, y - 37, "F1", 8.0, "Dicetak: " + waktuCetak + "   |   Filter: " + safeText(infoFilter, 95), 0.85, 0.88, 0.92);
         y -= 62;
 
         // KPI Summary bar
         double cardGap = 8;
         double cardW = (CONTENT_WIDTH - (cardGap * 3)) / 4.0;
         drawKpiBox(page, MARGIN_X, y - 42, cardW, 42, "TOTAL PENDAPATAN", formatRupiah(totalPendapatan), 0.01, 0.52, 0.78);
-        drawKpiBox(page, MARGIN_X + (cardW + cardGap), y - 42, cardW, 42, "TOTAL TRANSAKSI", transaksi.size() + " transaksi", 0.09, 0.64, 0.29);
-        drawKpiBox(page, MARGIN_X + (cardW + cardGap) * 2, y - 42, cardW, 42, "MOTOR / MOBIL", formatRupiah(totalMotor) + " / " + formatRupiah(totalMobil), 0.15, 0.39, 0.92);
-        drawKpiBox(page, MARGIN_X + (cardW + cardGap) * 3, y - 42, cardW, 42, "TUNAI/QRIS/TRF/DBT/SLD",
-                shortRp(totalTunai) + " | " + shortRp(totalQris) + " | " + shortRp(totalTransfer) + " | " + shortRp(totalDebit) + " | " + shortRp(totalSaldoMember),
+        drawKpiBox(page, MARGIN_X + (cardW + cardGap), y - 42, cardW, 42, "PARKIR (" + transaksi.size() + " TX / " + jumlahGratisMember + " GRATIS)", formatRupiah(totalParkir), 0.09, 0.64, 0.29);
+        drawKpiBox(page, MARGIN_X + (cardW + cardGap) * 2, y - 42, cardW, 42, "PERPANJANGAN MEMBER (" + perpanjangan.size() + ")", formatRupiah(totalPerpanjangan), 0.49, 0.23, 0.93);
+        drawKpiBox(page, MARGIN_X + (cardW + cardGap) * 3, y - 42, cardW, 42, "TUNAI/QRIS/TRF/DEBIT",
+                shortRp(totalTunai) + " | " + shortRp(totalQris) + " | " + shortRp(totalTransfer) + " | " + shortRp(totalDebit),
                 0.85, 0.47, 0.02);
         y -= 58;
 
         // Rekap table
-        drawText(page, MARGIN_X, y - 10, "F2", 11, "1. Rekap Pendapatan " + modeRekap, 0.12, 0.16, 0.23);
+        drawText(page, MARGIN_X, y - 10, "F2", 11, "1. Rekap Pendapatan " + modeRekap + " (Parkir + Perpanjangan Member)", 0.12, 0.16, 0.23);
         y -= 18;
 
-        double[] rekapCols = {72, 50, 95, 82, 82, 75, 75, 75, 75, 89}; // sum = 770
-        String[] rekapHeaders = {"Periode", "Jumlah Tx", "Total Pendapatan", "Motor", "Mobil", "Tunai", "QRIS", "Transfer", "Debit", "Saldo Member"};
+        double[] rekapCols = {66, 44, 48, 52, 78, 82, 70, 70, 70, 70, 120}; // sum = 770
+        String[] rekapHeaders = {"Periode", "Parkir", "Gratis", "Ext Mbr", "Pend. Parkir", "Pend. Ext", "Tunai", "QRIS", "Transfer", "Debit", "Total Pendapatan"};
         y = drawTableHeader(page, MARGIN_X, y, rekapCols, rekapHeaders);
 
         if (rekap.isEmpty()) {
@@ -83,16 +87,17 @@ public final class PdfReportUtil {
                 String[] vals = {
                         r.getPeriode(),
                         String.valueOf(r.getJumlahTransaksi()),
-                        formatRupiah(r.getTotalPendapatan()),
-                        formatRupiah(r.getPendapatanMotor()),
-                        formatRupiah(r.getPendapatanMobil()),
+                        String.valueOf(r.getJumlahGratisMember()),
+                        String.valueOf(r.getJumlahPerpanjangan()),
+                        formatRupiah(r.getPendapatanParkir()),
+                        formatRupiah(r.getPendapatanPerpanjangan()),
                         formatRupiah(r.getPendapatanTunai()),
                         formatRupiah(r.getPendapatanQris()),
                         formatRupiah(r.getPendapatanTransfer()),
                         formatRupiah(r.getPendapatanDebit()),
-                        formatRupiah(r.getPendapatanSaldoMember())
+                        formatRupiah(r.getTotalPendapatan())
                 };
-                y = drawTableRow(page, MARGIN_X, y, rekapCols, vals, i % 2 == 1, 7.5);
+                y = drawTableRow(page, MARGIN_X, y, rekapCols, vals, i % 2 == 1, 7.2);
             }
         }
 
@@ -103,7 +108,7 @@ public final class PdfReportUtil {
             y = startContinuationPage(page, "ResiPark - Detail Transaksi Parkir");
         }
 
-        // Detail table
+        // Detail table parkir
         drawText(page, MARGIN_X, y - 10, "F2", 11, "2. Detail Transaksi Parkir (" + transaksi.size() + " baris)", 0.12, 0.16, 0.23);
         y -= 18;
 
@@ -112,7 +117,7 @@ public final class PdfReportUtil {
         y = drawTableHeader(page, MARGIN_X, y, txCols, txHeaders);
 
         if (transaksi.isEmpty()) {
-            drawText(page, MARGIN_X + 6, y - 12, "F1", 8.5, "Tidak ada transaksi untuk filter yang dipilih.", 0.4, 0.4, 0.4);
+            drawText(page, MARGIN_X + 6, y - 12, "F1", 8.5, "Tidak ada transaksi parkir untuk filter yang dipilih.", 0.4, 0.4, 0.4);
             y -= 18;
         } else {
             for (int i = 0; i < transaksi.size(); i++) {
@@ -136,9 +141,52 @@ public final class PdfReportUtil {
                         waktuJam + " (" + (t.getWaktuKeluar() != null && !t.getWaktuKeluar().isBlank() ? "Keluar" : "Masuk") + ")",
                         t.getTanggalAcuan(),
                         t.getStatusTransaksi(),
-                        formatRupiah(t.getTotalBiaya())
+                        "GRATIS_MEMBER".equalsIgnoreCase(t.getMetodeBayar()) ? "GRATIS" : formatRupiah(t.getTotalBiaya())
                 };
                 y = drawTableRow(page, MARGIN_X, y, txCols, vals, i % 2 == 1, 7.0);
+            }
+        }
+
+        y -= 18;
+        if (y < 95) {
+            pages.add(page.toString());
+            page = new StringBuilder();
+            y = startContinuationPage(page, "ResiPark - Detail Perpanjangan Kartu Member");
+        }
+
+        // Detail table perpanjangan member
+        drawText(page, MARGIN_X, y - 10, "F2", 11, "3. Detail Perpanjangan Kartu Member (" + perpanjangan.size() + " baris)", 0.12, 0.16, 0.23);
+        y -= 18;
+
+        double[] extCols = {96, 84, 96, 66, 48, 48, 92, 66, 98, 76}; // sum = 770
+        String[] extHeaders = {"Referensi", "No. Kartu", "Nama Member", "Plat", "Jenis", "Durasi", "Berlaku Baru", "Metode", "Waktu", "Biaya"};
+        y = drawTableHeader(page, MARGIN_X, y, extCols, extHeaders);
+
+        if (perpanjangan.isEmpty()) {
+            drawText(page, MARGIN_X + 6, y - 12, "F1", 8.5, "Tidak ada perpanjangan kartu member pada filter yang dipilih.", 0.4, 0.4, 0.4);
+            y -= 18;
+        } else {
+            for (int i = 0; i < perpanjangan.size(); i++) {
+                if (y < 52) {
+                    pages.add(page.toString());
+                    page = new StringBuilder();
+                    y = startContinuationPage(page, "ResiPark - Detail Perpanjangan Kartu Member (Lanjutan)");
+                    y = drawTableHeader(page, MARGIN_X, y, extCols, extHeaders);
+                }
+                PerpanjanganMember ext = perpanjangan.get(i);
+                String[] vals = {
+                        ext.getReferensi(),
+                        ext.getNomorKartu(),
+                        safeText(ext.getNamaMember(), 18),
+                        ext.getPlatNomor(),
+                        ext.getJenisKendaraan(),
+                        ext.getJumlahBulan() + " bln",
+                        ext.getBerlakuHinggaBaru(),
+                        ext.getMetodeBayar(),
+                        safeText(ext.getWaktuPerpanjangan(), 16),
+                        formatRupiah(ext.getTotalBiaya())
+                };
+                y = drawTableRow(page, MARGIN_X, y, extCols, vals, i % 2 == 1, 7.0);
             }
         }
 

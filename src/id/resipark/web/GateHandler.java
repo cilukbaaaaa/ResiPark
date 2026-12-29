@@ -80,10 +80,18 @@ public class GateHandler extends BaseHandler {
 
         SlotParkir rekomendasiMotor = areaSlotService.cariSlotTersediaOtomatis(SlotParkir.JENIS_MOTOR);
         SlotParkir rekomendasiMobil = areaSlotService.cariSlotTersediaOtomatis(SlotParkir.JENIS_MOBIL);
+        Map<String, String> infoKartu = gateService.cariInfoKartuByPlat(platNorm);
+        String jenisAktif = "AKTIF".equals(infoKartu.get("statusKartu")) ? infoKartu.get("jenisKendaraan") : null;
 
         StringBuilder data = new StringBuilder("{");
         data.append("\"platNomor\":").append(JsonUtil.quote(platNorm)).append(",");
-        data.append("\"jenisKartuAktif\":").append(JsonUtil.quote(gateService.jenisKartuAktif(platNorm))).append(",");
+        data.append("\"jenisKartuAktif\":").append(JsonUtil.quote(jenisAktif)).append(",");
+        data.append("\"statusKartuMember\":").append(JsonUtil.quote(infoKartu.getOrDefault("statusKartu", "TIDAK_ADA"))).append(",");
+        data.append("\"nomorKartuMember\":").append(JsonUtil.quote(infoKartu.getOrDefault("nomorKartu", ""))).append(",");
+        data.append("\"namaKartuMember\":").append(JsonUtil.quote(infoKartu.getOrDefault("namaMember", ""))).append(",");
+        data.append("\"berlakuHinggaMember\":").append(JsonUtil.quote(infoKartu.getOrDefault("berlakuHingga", ""))).append(",");
+        data.append("\"terlambatHari\":").append(infoKartu.getOrDefault("terlambatHari", "0")).append(",");
+        data.append("\"dihitungSebagaiTamu\":").append("true".equals(infoKartu.get("dihitungSebagaiTamu"))).append(",");
         data.append("\"sedangParkir\":").append(transaksiAktif != null).append(",");
         data.append("\"transaksiAktif\":").append(transaksiAktif == null ? "null" : transaksiToJson(transaksiAktif)).append(",");
         data.append("\"terdaftarPenghuni\":").append(penghuni != null && penghuni.isStatusAktif()).append(",");

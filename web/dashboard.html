@@ -76,7 +76,7 @@
             <div class="page-header">
                 <div>
                     <h2>Operasional Gate IN &amp; Gate OUT</h2>
-                    <p>Pencatatan masuk, penentuan slot otomatis, E-Ticket QR, serta transaksi keluar &amp; kalkulasi durasi parkir</p>
+                    <p>Pilih Tamu untuk input manual atau Member untuk mencari kendaraan penghuni.</p>
                 </div>
                 <button type="button" class="btn btn-outline btn-sm" onclick="muatDataGate()">Refresh Gate</button>
             </div>
@@ -85,23 +85,26 @@
                 <!-- PANEL GATE IN -->
                 <div class="card">
                     <div class="card-header">
-                        <h3>Gate IN — Pencatatan Masuk &amp; E-Ticket</h3>
+                        <h3>Gate IN · Pencatatan masuk</h3>
                         <span class="badge badge-AKTIF">Masuk</span>
                     </div>
+                    <div id="pilihanMasuk" class="gate-pilihan" role="group" aria-label="Cara masuk"></div>
                     <form id="formGateIn">
-                        <label for="gateInPlat">Plat Nomor Kendaraan (Input / Simulasi Scan)</label>
+                        <label for="gateInPlat">Plat nomor kendaraan</label>
                         <div class="input-group">
                             <input type="text" id="gateInPlat" maxlength="20" class="plate-input" placeholder="Contoh: D 2026 ABC" required>
                             <button type="button" class="btn btn-outline" onclick="simulasiScanGateIn()">Simulasi Scan</button>
                         </div>
-                        <div class="chip-row">
-                            <span class="muted" style="align-self:center;">Contoh uji:</span>
-                            <button type="button" class="chip-btn" onclick="isiContohPlat('B 8821 RES', 'MOBIL')">Penghuni (B 8821 RES)</button>
-                            <button type="button" class="chip-btn" onclick="isiContohPlat('D 2026 TMU', 'MOTOR')">Tamu Motor (D 2026 TMU)</button>
-                            <button type="button" class="chip-btn" onclick="isiContohPlat('B 6660 BLK', 'MOBIL')">Blacklist (B 6660 BLK)</button>
-                        </div>
-
-                        <div id="gateInLookupBox" class="hidden" style="margin-top: 12px;"></div>
+                        <details class="gate-contoh">
+                            <summary>Contoh simulasi</summary>
+                            <div class="chip-row">
+                            <button type="button" class="chip-btn" onclick="isiPlatGate('D 6009 SAQ', 'MOTOR')">Member (D 6009 SAQ)</button>
+                            <button type="button" class="chip-btn" onclick="isiPlatGate('B 8821 RES', 'MOBIL')">Penghuni (B 8821 RES)</button>
+                            <button type="button" class="chip-btn" onclick="isiPlatGate('D 2026 TMU', 'MOTOR')">Tamu Motor (D 2026 TMU)</button>
+                            <button type="button" class="chip-btn" onclick="isiPlatGate('B 6660 BLK', 'MOBIL')">Blacklist (B 6660 BLK)</button>
+                            </div>
+                        </details>
+                        <div id="gateInLookupBox" class="hidden" role="status" style="margin-top: 12px;"></div>
 
                         <div class="form-row" style="margin-top: 8px;">
                             <div>
@@ -125,7 +128,7 @@
                         <div id="gateInOverrideWrap" class="checkbox-row hidden">
                             <input type="checkbox" id="gateInOverride">
                             <label for="gateInOverride" style="margin:0; color:#991b1b; cursor:pointer;">
-                                Izinkan masuk dengan Override Petugas (kendaraan tercatat Blacklist)
+                                Izin masuk satu kali oleh Admin. Isi alasan di Catatan Tambahan (minimal 5 karakter).
                             </label>
                         </div>
 
@@ -140,7 +143,11 @@
                 </div>
 
 <div class="card" id="panelKeluar">
-    <h3>Gate OUT &amp; pembayaran</h3>
+    <div class="card-header">
+        <h3>Gate OUT · Pembayaran</h3>
+        <span class="badge badge-IZIN_KHUSUS">Keluar</span>
+    </div>
+    <div id="pilihanKeluar" class="gate-pilihan" role="group" aria-label="Cara keluar"></div>
     <form id="formGateOutLookup">
         <label for="gateOutQuery">E-Ticket, hasil pindai QR, atau plat nomor</label>
         <div class="input-group"><input id="gateOutQuery" name="q" required maxlength="255" placeholder="Kode tiket atau plat">
@@ -166,6 +173,17 @@
 </div>
 
             </div>
+            <dialog id="pilihMemberGate" aria-labelledby="judulPilihGate" aria-describedby="infoPilihGate">
+                <div class="card-header">
+                    <h3 id="judulPilihGate"></h3>
+                    <button type="button" class="btn btn-outline btn-sm" id="tutupPilihGate">Tutup</button>
+                </div>
+                <p id="infoPilihGate"></p>
+                <label for="cariMemberGate">Cari member</label>
+                <input type="search" id="cariMemberGate" placeholder="Nama, unit, plat, atau nomor kartu" autocomplete="off" autofocus>
+                <div id="jumlahPilihGate" role="status"></div>
+                <div id="daftarPilihGate"></div>
+            </dialog>
             <!-- DAFTAR TRANSAKSI GATE -->
             <div class="card">
                 <div class="card-header">
@@ -220,7 +238,7 @@
                     <input type="hidden" id="kendaraanId">
                     <div class="form-row">
                         <div>
-                            <label for="kendaraanPengguna">Tautkan Akun Member (Opsional)</label>
+                            <label for="kendaraanPengguna">Akun member (opsional) · Nama, unit, plat dan jenis pada kendaraan tertaut mengikuti kartu</label>
                             <select id="kendaraanPengguna" onchange="pilihMemberKendaraan()">
                                 <option value="">-- Tidak ditautkan / Isi manual --</option>
                             </select>
@@ -725,8 +743,8 @@
         <section id="tabMember" class="hidden">
             <details class="kas-bantuan">
                 <summary>Bagaimana kartu member dipakai saat parkir?</summary>
-                <p>Isi nomor plat dan jenis kendaraan pada kartu. Saat Gate IN, pilih Simulasi Scan untuk memeriksa masa berlaku kartu member.</p>
-                <p>Pemilik kartu member berstatus <strong>AKTIF</strong> dapat keluar-masuk parkir secara <strong>GRATIS (Rp0)</strong> selama masa berlaku aktif. Jika kartu <strong>kedaluwarsa / tidak diperpanjang / nonaktif</strong>, kendaraan dikenakan <strong>tarif normal</strong>.</p>
+                <p>Satu kartu member dapat mendaftarkan <strong>lebih dari satu kendaraan</strong> lewat tombol <strong>Kendaraan</strong>. Di Gate IN atau Gate OUT, pilih <strong>Member</strong> lalu cari nama, unit, atau plat kendaraan yang sesuai.</p>
+                <p>Pemilik kartu member berstatus <strong>AKTIF</strong> dapat keluar-masuk parkir secara <strong>GRATIS (Rp0)</strong> selama masa berlaku aktif. Jika kartu <strong>telat diperpanjang / diblokir / nonaktif</strong>, kartu tidak dapat digunakan dan kendaraan <strong>dihitung sebagai TAMU (tarif normal)</strong>.</p>
                 <p>Untuk memperpanjang masa berlaku kartu, gunakan menu <strong>Masa Berlaku &amp; Riwayat Member</strong>. Setiap pembayaran perpanjangan otomatis masuk ke <strong>Total Pendapatan</strong> dan <strong>Laporan Pendapatan</strong>.</p>
             </details>
             <div class="grid-4">

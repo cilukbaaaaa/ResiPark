@@ -176,7 +176,11 @@ public class OperasionalGateService {
         }
         if (blacklistAktif != null && !overrideBlacklist) {
             throw new ValidationException("BLACKLIST AKTIF: Kendaraan " + platNorm + " ditandai bermasalah ("
-                    + blacklistAktif.getJudul() + "). Centang 'Override Izin Petugas' jika memang diizinkan masuk.");
+                    + blacklistAktif.getJudul() + "). Hubungi Admin untuk izin masuk.");
+        }
+
+        if (overrideBlacklist && (blacklistAktif == null || catatanInput == null || catatanInput.trim().length() < 5)) {
+            throw new ValidationException("Periksa ulang blacklist dan isi alasan izin Admin minimal 5 karakter.");
         }
 
         // 3. Cek apakah terdaftar sebagai kendaraan penghuni
@@ -231,9 +235,9 @@ public class OperasionalGateService {
             catatanFinal.append("Tamu apartemen");
         }
         if (blacklistAktif != null) {
-            catatanFinal.append(" | Override Blacklist: ").append(blacklistAktif.getJudul());
+            catatanFinal.insert(0, "Izin Admin: " + potong(catatanInput.trim(), 120) + " | Blacklist #" + blacklistAktif.getIdCatatan() + " | ");
         }
-        if (catatanInput != null && !catatanInput.isBlank() && !"-".equals(catatanInput.trim())) {
+        if (blacklistAktif == null && catatanInput != null && !catatanInput.isBlank() && !"-".equals(catatanInput.trim())) {
             catatanFinal.append(" | ").append(catatanInput.trim());
         }
 
@@ -268,6 +272,16 @@ public class OperasionalGateService {
                         }
                     }
                     int idBaru = 0;
+                    // Periksa lagi di transaksi yang sama sebelum menerbitkan tiket.
+                    try (var p = conn.prepareStatement("SELECT id_catatan FROM catatan_kendaraan WHERE "
+                            + "REPLACE(plat_nomor,' ','')=? AND kategori='BLACKLIST' AND status_catatan='AKTIF' FOR UPDATE")) {
+                        p.setString(1, compact);
+                        try (var rs = p.executeQuery()) {
+                            boolean diblokir = rs.next();
+                            if (diblokir != overrideBlacklist)
+                                throw new ValidationException("Status BLACKLIST berubah. Periksa ulang plat.");
+                        }
+                    }
                     String sqlInsert = "INSERT INTO transaksi_parkir "
                             + "(kode_tiket, plat_nomor, jenis_kendaraan, kode_slot, waktu_masuk, waktu_keluar, "
                             + "durasi_menit, total_biaya, status_transaksi, petugas_masuk, petugas_keluar, catatan, qr_payload) "

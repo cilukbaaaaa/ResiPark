@@ -114,6 +114,10 @@ public class GateHandler extends BaseHandler {
         String catatan = body.getOrDefault("catatan", "");
         boolean overrideBlacklist = "true".equalsIgnoreCase(body.getOrDefault("overrideBlacklist", "false"));
 
+        if (overrideBlacklist && !user.bolehKelolaAkun()) {
+            kirimError(exchange, 403, "Hanya Admin yang dapat memberi izin masuk untuk kendaraan blacklist.");
+            return;
+        }
         TransaksiParkir tx = gateService.prosesGateIn(
                 plat, jenis, kodeSlot, catatan, overrideBlacklist, user.getNamaLengkap()
         );

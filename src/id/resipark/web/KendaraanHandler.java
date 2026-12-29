@@ -54,13 +54,17 @@ public class KendaraanHandler extends BaseHandler {
         } else if (path.startsWith("/api/incidents/") && path.endsWith("/status")
                 && ("PATCH".equals(method) || "PUT".equals(method) || "POST".equals(method))) {
             wajibAdminAtauPetugas(exchange);
-            handleUbahStatusCatatan(exchange, path);
+            synchronized (kendaraanService) {
+                if (bolehUbahCatatan(exchange, path)) handleUbahStatusCatatan(exchange, path);
+            }
         } else if (path.startsWith("/api/incidents/") && "PUT".equals(method)) {
             wajibAdminAtauPetugas(exchange);
-            handleUbahCatatan(exchange, path);
+            synchronized (kendaraanService) {
+                if (bolehUbahCatatan(exchange, path)) handleUbahCatatan(exchange, path, wajibLogin(exchange));
+            }
         } else if (path.startsWith("/api/incidents/") && "DELETE".equals(method)) {
             wajibAdminAtauPetugas(exchange);
-            handleHapusCatatan(exchange, path);
+            kirimError(exchange, 403, "Riwayat insiden disimpan. Gunakan status Selesai.");
         } else {
             kirimError(exchange, 404, "Endpoint kendaraan/insiden tidak ditemukan.");
         }
@@ -167,12 +171,13 @@ public class KendaraanHandler extends BaseHandler {
                 null,
                 null
         );
+        if (!statusBlacklistValid(exchange, user, data)) return;
         CatatanKendaraan saved = kendaraanService.tambahCatatan(data);
         kirimSukses(exchange, 201, catatanToJson(saved),
                 "Catatan " + saved.getKategori() + " untuk " + saved.getPlatNomor() + " berhasil ditambahkan.");
     }
 
-    private void handleUbahCatatan(HttpExchange exchange, String path)
+    private void handleUbahCatatan(HttpExchange exchange, String path, Pengguna user)
             throws IOException, ValidationException, DataNotFoundException {
         int id = ekstrakIdDariPath(path, "/api/incidents/");
         Map<String, String> body = bacaBody(exchange);
@@ -187,6 +192,7 @@ public class KendaraanHandler extends BaseHandler {
                 null,
                 null
         );
+        if (!statusBlacklistValid(exchange, user, data)) return;
         CatatanKendaraan updated = kendaraanService.ubahCatatan(id, data);
         kirimSukses(exchange, 200, catatanToJson(updated), "Catatan kendaraan berhasil diperbarui.");
     }
@@ -200,11 +206,23 @@ public class KendaraanHandler extends BaseHandler {
                 "Status catatan plat " + updated.getPlatNomor() + " diubah menjadi " + updated.getStatusCatatan() + ".");
     }
 
-    private void handleHapusCatatan(HttpExchange exchange, String path)
-            throws ValidationException, DataNotFoundException, IOException {
-        int id = ekstrakIdDariPath(path, "/api/incidents/");
-        kendaraanService.hapusCatatan(id);
-        kirimSukses(exchange, 200, "null", "Catatan kendaraan berhasil dihapus.");
+    private boolean statusBlacklistValid(HttpExchange exchange, Pengguna user, CatatanKendaraan data) throws IOException {
+        if (!user.bolehKelolaAkun() && "BLACKLIST".equalsIgnoreCase(data.getKategori().trim())
+                && !"AKTIF".equalsIgnoreCase(data.getStatusCatatan().trim())) {
+            kirimError(exchange, 403, "Petugas hanya dapat menambahkan blacklist aktif.");
+            return false;
+        }
+        return true;
+    }
+
+    private boolean bolehUbahCatatan(HttpExchange exchange, String path)
+            throws AuthException, IOException, DataNotFoundException, ValidationException {
+        var lama = kendaraanService.cariCatatanById(ekstrakIdDariPath(path, "/api/incidents/"));
+        if ("BLACKLIST".equalsIgnoreCase(lama.getKategori()) && !wajibLogin(exchange).bolehKelolaAkun()) {
+            kirimError(exchange, 403, "Hanya Admin yang dapat mengubah atau mencabut blacklist.");
+            return false;
+        }
+        return true;
     }
 
     private Integer parseNullableInt(String raw) {

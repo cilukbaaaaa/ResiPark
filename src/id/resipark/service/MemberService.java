@@ -302,7 +302,11 @@ public class MemberService implements OperasiCrud<MemberCard> {
             try (Connection conn = koneksi.getConnection()) {
                 conn.setAutoCommit(false);
                 try {
-                    if (!"-".equals(platNorm)) pastikanPlatBelumDipakaiMemberLain(conn, 0, platNorm);
+                    if (!"-".equals(platNorm)) {
+                        pastikanPlatBelumDipakaiMemberLain(conn, 0, platNorm);
+                        SinkronKendaraan.simpan(conn, true, 0, null, null, data.getIdPengguna(),
+                                data.getNamaMember(), data.getUnitApartemen(), platNorm, jenisNorm);
+                    }
                     String kueri = "INSERT INTO member (id_pengguna, nomor_kartu, nama_member, unit_apartemen, no_hp, "
                             + "plat_nomor, jenis_kendaraan, saldo, status_aktif, berlaku_mulai, berlaku_hingga) "
                             + "VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)";
@@ -381,6 +385,8 @@ public class MemberService implements OperasiCrud<MemberCard> {
                 conn.setAutoCommit(false);
                 try {
                     if (!"-".equals(platNorm)) pastikanPlatBelumDipakaiMemberLain(conn, id, platNorm);
+                    SinkronKendaraan.simpan(conn, true, id, existing.getIdPengguna(), existing.getPlatNomor(),
+                            data.getIdPengguna(), data.getNamaMember(), data.getUnitApartemen(), platNorm, jenisNorm);
                     String kueri = "UPDATE member SET id_pengguna = ?, nomor_kartu = ?, nama_member = ?, unit_apartemen = ?, "
                             + "no_hp = ?, plat_nomor = ?, jenis_kendaraan = ?, status_aktif = ?, berlaku_mulai = ?, berlaku_hingga = ? "
                             + "WHERE id_member = ?";
@@ -404,7 +410,7 @@ public class MemberService implements OperasiCrud<MemberCard> {
                     }
                     conn.commit();
                     return cariById(id);
-                } catch (DuplicateDataException ex) {
+                } catch (DuplicateDataException | ValidationException ex) {
                     conn.rollback();
                     throw ex;
                 } catch (SQLException ex) {

@@ -63,7 +63,7 @@ const kasir = (() => {
                 ? '<p style="color:#166534;"><strong>Kartu member AKTIF.</strong> Bebas keluar-masuk GRATIS selama masa berlaku kartu aktif.'+(Number(t.hilang)>0?' Denda tiket hilang tetap berlaku.':'')+'</p>'
                 : (t.statusKartuMember==='DIBLOKIR'||t.statusKartuMember==='KEDALUWARSA'||t.statusKartuMember==='NONAKTIF'
                     ? '<p style="color:#991b1b;"><strong>Kartu member '+esc(t.statusKartuMember)+'.</strong> Kartu tidak dapat digunakan karena telat perpanjang/nonaktif. Kendaraan <strong>dihitung sebagai TAMU</strong> dengan tarif normal.</p>'
-                    : (hari?'<p>Parkir sudah melewati 24 jam. Batas biaya berlaku jika diaktifkan admin.</p>':'')))+
+                    : (menit>1440?'<p>Parkir sudah melewati 24 jam. Durasi dihitung sejak kendaraan masuk. Batas biaya berlaku jika diaktifkan admin.</p>':'')))+
               '<p>Status akhir dikonfirmasi ketika petugas memvalidasi keluar kendaraan.</p>')+'</article>';
     }
 
@@ -88,7 +88,13 @@ const kasir = (() => {
     function hasil(t){
         tagihan=t;
         const selesai=t.status_transaksi==='SELESAI';
-        el('kasHasil').innerHTML=rincian(t);
+        // Identitas hanya untuk petugas, tidak ikut tercetak atau tampil di cek tiket publik.
+        let identitas = '';
+        if (!publik && !selesai) {
+            const tx = cachedGateTransactions.find(item => item.kodeTiket === t.kode_tiket);
+            identitas = memberGate.identitas(t.plat_nomor, t.jenis_kendaraan, t.memberAktif, tx?.terdaftarPenghuni);
+        }
+        el('kasHasil').innerHTML=identitas + rincian(t);
         if(selesai) el('kasHasil').append(tombolCetak(t));
         if(!publik){
             el('kasBayar').hidden=selesai;
@@ -178,6 +184,7 @@ const kasir = (() => {
         sibuk=true;
         el('kasKirim').disabled=true;
         el('formGateOutLookup').inert=true;
+        el('pilihanKeluar').inert=true;
         el('kasError').textContent='';
         try{
             const t=await api('/api/gate/out',body);
@@ -190,7 +197,7 @@ const kasir = (() => {
             Promise.all([muatDashboard(),muatAreaDanSlot(),muatTransaksiGate()]).then(perbaruiOpsiSlotGateIn)
                 .catch(()=>tampilkanPesan('Transaksi tersimpan. Muat ulang untuk menyegarkan daftar.','error'));
         }catch(err){el('kasError').textContent=err.message}
-        finally{sibuk=false;el('kasKirim').disabled=false;el('formGateOutLookup').inert=false}
+        finally{sibuk=false;el('kasKirim').disabled=false;el('formGateOutLookup').inert=false;el('pilihanKeluar').inert=false}
     }
 
     const label={per_jam:'Per jam',harian:'Maks. 24 jam',bulanan:'Maks. 30 hari',tiket_hilang:'Tiket hilang',inap:'Per malam'};

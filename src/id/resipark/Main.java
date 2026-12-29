@@ -85,19 +85,16 @@ public class Main {
             server.setExecutor(Executors.newFixedThreadPool(8));
             server.start();
 
-            System.out.println("============================================================");
             System.out.println("  ResiPark (Parkirku) - Web Server Aktif");
             System.out.println("  URL Login   : http://localhost:" + port + "/");
             System.out.println("  Cek Tiket   : http://localhost:" + port + "/cek-tiket.html");
             System.out.println("  Cari Slot   : http://localhost:" + port + "/cari-slot.html");
             System.out.println("  Riwayat Mbr : http://localhost:" + port + "/riwayat-member.html");
             System.out.println("  Penyimpanan : " + koneksi.getPesanStatus());
-            System.out.println("------------------------------------------------------------");
             System.out.println("  Akun Admin Utama:");
             System.out.println("   - ADMIN   : raka (akun awal)");
             System.out.println("   - PETUGAS : registrasi mandiri (perlu persetujuan Admin) / didaftarkan Admin");
             System.out.println("   - MEMBER  : registrasi mandiri (langsung aktif) / didaftarkan Admin");
-            System.out.println("============================================================");
         } catch (IOException ex) {
             System.err.println("Gagal menjalankan server HTTP pada port " + port + ": " + ex.getMessage());
         }

@@ -163,20 +163,29 @@ public class KendaraanService {
                     + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
             try (Connection conn = koneksi.getConnection();
                  PreparedStatement ps = conn.prepareStatement(kueri, Statement.RETURN_GENERATED_KEYS)) {
-                if (data.getIdPengguna() != null && data.getIdPengguna() > 0) {
-                    ps.setInt(1, data.getIdPengguna());
-                } else {
-                    ps.setNull(1, Types.INTEGER);
+                conn.setAutoCommit(false);
+                try {
+                    SinkronKendaraan.simpan(conn, false, 0, null, null,
+                            data.getIdPengguna(), data.getNamaPemilik(), data.getUnitApartemen(), platNorm, jenisNorm);
+                    if (data.getIdPengguna() != null && data.getIdPengguna() > 0) {
+                        ps.setInt(1, data.getIdPengguna());
+                    } else {
+                        ps.setNull(1, Types.INTEGER);
+                    }
+                    ps.setString(2, data.getNamaPemilik().trim());
+                    ps.setString(3, data.getUnitApartemen().trim());
+                    ps.setString(4, platNorm);
+                    ps.setString(5, jenisNorm);
+                    ps.setString(6, data.getMerkModel().trim());
+                    ps.setString(7, data.getWarna().trim());
+                    ps.setInt(8, data.isStatusAktif() ? 1 : 0);
+                    ps.setString(9, data.getKeterangan().trim());
+                    ps.executeUpdate();
+                    conn.commit();
+                } catch (SQLException | ValidationException | RuntimeException e) {
+                    conn.rollback();
+                    throw e;
                 }
-                ps.setString(2, data.getNamaPemilik().trim());
-                ps.setString(3, data.getUnitApartemen().trim());
-                ps.setString(4, platNorm);
-                ps.setString(5, jenisNorm);
-                ps.setString(6, data.getMerkModel().trim());
-                ps.setString(7, data.getWarna().trim());
-                ps.setInt(8, data.isStatusAktif() ? 1 : 0);
-                ps.setString(9, data.getKeterangan().trim());
-                ps.executeUpdate();
                 try (ResultSet keys = ps.getGeneratedKeys()) {
                     if (keys.next()) {
                         return cariKendaraanById(keys.getInt(1));
@@ -196,7 +205,7 @@ public class KendaraanService {
 
     public synchronized KendaraanPenghuni ubahKendaraan(int idKendaraan, KendaraanPenghuni data)
             throws DataNotFoundException, ValidationException, DuplicateDataException {
-        cariKendaraanById(idKendaraan);
+        var lama = cariKendaraanById(idKendaraan);
         validasiKendaraan(data);
 
         String platNorm = normalisasiPlat(data.getPlatNomor());
@@ -212,21 +221,30 @@ public class KendaraanService {
                     + "WHERE id_kendaraan = ?";
             try (Connection conn = koneksi.getConnection();
                  PreparedStatement ps = conn.prepareStatement(kueri)) {
-                if (data.getIdPengguna() != null && data.getIdPengguna() > 0) {
-                    ps.setInt(1, data.getIdPengguna());
-                } else {
-                    ps.setNull(1, Types.INTEGER);
+                conn.setAutoCommit(false);
+                try {
+                    SinkronKendaraan.simpan(conn, false, idKendaraan, lama.getIdPengguna(), lama.getPlatNomor(),
+                            data.getIdPengguna(), data.getNamaPemilik(), data.getUnitApartemen(), platNorm, jenisNorm);
+                    if (data.getIdPengguna() != null && data.getIdPengguna() > 0) {
+                        ps.setInt(1, data.getIdPengguna());
+                    } else {
+                        ps.setNull(1, Types.INTEGER);
+                    }
+                    ps.setString(2, data.getNamaPemilik().trim());
+                    ps.setString(3, data.getUnitApartemen().trim());
+                    ps.setString(4, platNorm);
+                    ps.setString(5, jenisNorm);
+                    ps.setString(6, data.getMerkModel().trim());
+                    ps.setString(7, data.getWarna().trim());
+                    ps.setInt(8, data.isStatusAktif() ? 1 : 0);
+                    ps.setString(9, data.getKeterangan().trim());
+                    ps.setInt(10, idKendaraan);
+                    ps.executeUpdate();
+                    conn.commit();
+                } catch (SQLException | ValidationException | RuntimeException e) {
+                    conn.rollback();
+                    throw e;
                 }
-                ps.setString(2, data.getNamaPemilik().trim());
-                ps.setString(3, data.getUnitApartemen().trim());
-                ps.setString(4, platNorm);
-                ps.setString(5, jenisNorm);
-                ps.setString(6, data.getMerkModel().trim());
-                ps.setString(7, data.getWarna().trim());
-                ps.setInt(8, data.isStatusAktif() ? 1 : 0);
-                ps.setString(9, data.getKeterangan().trim());
-                ps.setInt(10, idKendaraan);
-                ps.executeUpdate();
                 return cariKendaraanById(idKendaraan);
             } catch (SQLException ex) {
                 throw new ValidationException("Gagal memperbarui data kendaraan: " + ex.getMessage());
@@ -253,11 +271,15 @@ public class KendaraanService {
     public synchronized void hapusKendaraan(int idKendaraan) throws DataNotFoundException, ValidationException {
         cariKendaraanById(idKendaraan);
         if (koneksi.isModeDatabase()) {
-            String kueri = "DELETE FROM kendaraan_penghuni WHERE id_kendaraan = ?";
+            String kueri = "DELETE FROM kendaraan_penghuni WHERE id_kendaraan = ? "
+                    + "AND NOT EXISTS (SELECT 1 FROM transaksi_parkir t WHERE t.status_transaksi='AKTIF' "
+                    + "AND REPLACE(t.plat_nomor,' ','')=REPLACE(kendaraan_penghuni.plat_nomor,' ','')) "
+                    + "AND NOT EXISTS (SELECT 1 FROM member m WHERE m.id_pengguna=kendaraan_penghuni.id_pengguna "
+                    + "AND REPLACE(m.plat_nomor,' ','')=REPLACE(kendaraan_penghuni.plat_nomor,' ',''))";
             try (Connection conn = koneksi.getConnection();
                  PreparedStatement ps = conn.prepareStatement(kueri)) {
                 ps.setInt(1, idKendaraan);
-                ps.executeUpdate();
+                if (ps.executeUpdate() != 1) throw new ValidationException("Kendaraan masih parkir atau terhubung ke kartu member.");
                 return;
             } catch (SQLException ex) {
                 throw new ValidationException("Gagal menghapus data kendaraan: " + ex.getMessage());
@@ -441,22 +463,6 @@ public class KendaraanService {
             }
         }
         return cariCatatanById(idCatatan);
-    }
-
-    public synchronized void hapusCatatan(int idCatatan) throws DataNotFoundException, ValidationException {
-        cariCatatanById(idCatatan);
-        if (koneksi.isModeDatabase()) {
-            String kueri = "DELETE FROM catatan_kendaraan WHERE id_catatan = ?";
-            try (Connection conn = koneksi.getConnection();
-                 PreparedStatement ps = conn.prepareStatement(kueri)) {
-                ps.setInt(1, idCatatan);
-                ps.executeUpdate();
-                return;
-            } catch (SQLException ex) {
-                throw new ValidationException("Gagal menghapus catatan kendaraan: " + ex.getMessage());
-            }
-        }
-        catatanMemori.removeIf(c -> c.getIdCatatan() == idCatatan);
     }
 
     // ==================== HELPER & VALIDASI ====================

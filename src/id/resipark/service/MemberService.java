@@ -293,6 +293,8 @@ public class MemberService implements OperasiCrud<MemberCard> {
                     } else {
                         ps.setNull(1, Types.INTEGER);
                     }
+                    SinkronKendaraan.simpan(conn, true, 0, null, null, data.getIdPengguna(),
+                            data.getNamaMember(), data.getUnitApartemen(), data.getPlatNomor(), jenisNorm);
                     ps.setString(2, data.getNomorKartu());
                     ps.setString(3, data.getNamaMember().trim());
                     ps.setString(4, data.getUnitApartemen().trim());
@@ -386,17 +388,26 @@ public class MemberService implements OperasiCrud<MemberCard> {
                 } else {
                     ps.setNull(1, Types.INTEGER);
                 }
-                ps.setString(2, data.getNomorKartu());
-                ps.setString(3, data.getNamaMember().trim());
-                ps.setString(4, data.getUnitApartemen().trim());
-                ps.setString(5, data.getNoHp().trim());
-                ps.setString(6, data.getPlatNomor().trim().toUpperCase());
-                ps.setString(7, jenisNorm);
-                ps.setString(8, statusNorm);
-                ps.setDate(9, Date.valueOf(LocalDate.parse(data.getBerlakuMulai())));
-                ps.setDate(10, Date.valueOf(LocalDate.parse(data.getBerlakuHingga())));
-                ps.setInt(11, id);
-                ps.executeUpdate();
+                conn.setAutoCommit(false);
+                try {
+                    SinkronKendaraan.simpan(conn, true, id, existing.getIdPengguna(), existing.getPlatNomor(),
+                            data.getIdPengguna(), data.getNamaMember(), data.getUnitApartemen(), data.getPlatNomor(), jenisNorm);
+                    ps.setString(2, data.getNomorKartu());
+                    ps.setString(3, data.getNamaMember().trim());
+                    ps.setString(4, data.getUnitApartemen().trim());
+                    ps.setString(5, data.getNoHp().trim());
+                    ps.setString(6, data.getPlatNomor().trim().toUpperCase());
+                    ps.setString(7, jenisNorm);
+                    ps.setString(8, statusNorm);
+                    ps.setDate(9, Date.valueOf(LocalDate.parse(data.getBerlakuMulai())));
+                    ps.setDate(10, Date.valueOf(LocalDate.parse(data.getBerlakuHingga())));
+                    ps.setInt(11, id);
+                    ps.executeUpdate();
+                    conn.commit();
+                } catch (SQLException | ValidationException | RuntimeException e) {
+                    conn.rollback();
+                    throw e;
+                }
                 return cariById(id);
             } catch (SQLException ex) {
                 throw new ValidationException("Gagal memperbarui data member: " + ex.getMessage());

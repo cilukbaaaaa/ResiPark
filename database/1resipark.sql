@@ -434,7 +434,22 @@ CREATE TABLE IF NOT EXISTS tarif (
   inap INT UNSIGNED NOT NULL DEFAULT 0,
   CHECK (per_jam>0 AND diskon_member<=100)
 ) ENGINE=InnoDB;
-INSERT INTO tarif(jenis_kendaraan,per_jam,diskon_member) VALUES ('MOTOR',3000,100),('MOBIL',5000,100) ON DUPLICATE KEY UPDATE diskon_member=VALUES(diskon_member);
+INSERT IGNORE INTO tarif(jenis_kendaraan,per_jam,diskon_member) VALUES ('MOTOR',3000,100),('MOBIL',5000,100);
+CREATE TABLE IF NOT EXISTS tarif_tiket (
+  id_transaksi INT PRIMARY KEY,
+  status_kartu VARCHAR(20) NOT NULL,
+  per_jam INT UNSIGNED NOT NULL,
+  harian INT UNSIGNED NOT NULL,
+  bulanan INT UNSIGNED NOT NULL,
+  tiket_hilang INT UNSIGNED NOT NULL,
+  inap INT UNSIGNED NOT NULL,
+  FOREIGN KEY (id_transaksi) REFERENCES transaksi_parkir(id_transaksi) ON DELETE CASCADE
+) ENGINE=InnoDB;
+INSERT IGNORE INTO tarif_tiket (id_transaksi,status_kartu,per_jam,harian,bulanan,tiket_hilang,inap)
+SELECT t.id_transaksi,IF(t.id_member IS NULL,'TIDAK_ADA','AKTIF'),r.per_jam,r.harian,r.bulanan,r.tiket_hilang,r.inap
+FROM transaksi_parkir t JOIN tarif r ON r.jenis_kendaraan=t.jenis_kendaraan
+LEFT JOIN tarif_tiket tt ON tt.id_transaksi=t.id_transaksi
+WHERE t.status_transaksi='AKTIF' AND tt.id_transaksi IS NULL;
 ALTER TABLE transaksi_parkir MODIFY metode_bayar ENUM('TUNAI','QRIS','TRANSFER','SALDO_MEMBER','DEBIT','GRATIS_MEMBER') NOT NULL DEFAULT 'TUNAI';
 CREATE TABLE IF NOT EXISTS pembayaran (
   id_transaksi INT PRIMARY KEY,

@@ -52,83 +52,52 @@ public class OperasionalGateService {
     }
 
     public Map<String, String> cariInfoKartuByPlat(String plat) throws ValidationException {
-        Map<String, String> hasil = new HashMap<>();
-        hasil.put("statusKartu", "TIDAK_ADA");
-        hasil.put("terlambatHari", "0");
-        hasil.put("dihitungSebagaiTamu", "true");
-        if (!koneksi.isModeDatabase()) return hasil;
+        if (!koneksi.isModeDatabase()) return Map.of("statusKartu", "TIDAK_ADA");
         String compact = KendaraanService.normalisasiPlat(plat).replace(" ", "");
-        java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Jakarta"));
-        try (var c = koneksi.getConnection()) {
-            // Sinkronkan kartu yang sudah melewati masa berlaku menjadi KEDALUWARSA (diblokir).
-            try (var pu = c.prepareStatement("UPDATE member SET status_aktif='KEDALUWARSA' WHERE status_aktif='AKTIF' AND berlaku_hingga < ?")) {
-                pu.setObject(1, today);
-                pu.executeUpdate();
-            }
-            String sqlAktif = "SELECT DISTINCT m.nomor_kartu, m.nama_member, "
-                    + "COALESCE(mk.jenis_kendaraan, m.jenis_kendaraan) AS jenis_kendaraan, "
-                    + "m.status_aktif, m.berlaku_mulai, m.berlaku_hingga "
-                    + "FROM member m LEFT JOIN member_kendaraan mk ON mk.id_member = m.id_member "
-                    + "WHERE m.status_aktif='AKTIF' AND ? BETWEEN m.berlaku_mulai AND m.berlaku_hingga "
-                    + "AND (REPLACE(mk.plat_nomor,' ','')=? OR REPLACE(m.plat_nomor,' ','')=?)";
-            try (var p = c.prepareStatement(sqlAktif)) {
-                p.setObject(1, today);
-                p.setString(2, compact);
-                p.setString(3, compact);
-                try (var r = p.executeQuery()) {
-                    if (r.next()) {
-                        String nomor = r.getString("nomor_kartu");
-                        String nama = r.getString("nama_member");
-                        String jenis = r.getString("jenis_kendaraan");
-                        String hingga = r.getString("berlaku_hingga");
-                        if (!r.next()) {
-                            hasil.put("statusKartu", "AKTIF");
-                            hasil.put("nomorKartu", nomor);
-                            hasil.put("namaMember", nama);
-                            hasil.put("jenisKendaraan", jenis);
-                            hasil.put("berlakuHingga", hingga);
-                            hasil.put("dihitungSebagaiTamu", "false");
-                            return hasil;
-                        }
-                    }
-                }
-            }
-            String sqlLain = "SELECT DISTINCT m.nomor_kartu, m.nama_member, "
-                    + "COALESCE(mk.jenis_kendaraan, m.jenis_kendaraan) AS jenis_kendaraan, "
-                    + "m.status_aktif, m.berlaku_hingga "
-                    + "FROM member m LEFT JOIN member_kendaraan mk ON mk.id_member = m.id_member "
-                    + "WHERE (REPLACE(mk.plat_nomor,' ','')=? OR REPLACE(m.plat_nomor,' ','')=?) "
-                    + "ORDER BY m.berlaku_hingga DESC LIMIT 1";
-            try (var p = c.prepareStatement(sqlLain)) {
-                p.setString(1, compact);
-                p.setString(2, compact);
-                try (var r = p.executeQuery()) {
-                    if (r.next()) {
-                        String rawStatus = r.getString("status_aktif");
-                        String hinggaStr = r.getString("berlaku_hingga");
-                        long terlambat = 0;
-                        boolean lewat = false;
-                        try {
-                            java.time.LocalDate hingga = java.time.LocalDate.parse(hinggaStr);
-                            if (hingga.isBefore(today)) {
-                                lewat = true;
-                                terlambat = java.time.temporal.ChronoUnit.DAYS.between(hingga, today);
-                            }
-                        } catch (Exception ignored) {}
-                        hasil.put("statusKartu", ("NONAKTIF".equalsIgnoreCase(rawStatus) && !lewat) ? "NONAKTIF" : "DIBLOKIR");
-                        hasil.put("nomorKartu", r.getString("nomor_kartu"));
-                        hasil.put("namaMember", r.getString("nama_member"));
-                        hasil.put("jenisKendaraan", r.getString("jenis_kendaraan"));
-                        hasil.put("berlakuHingga", hinggaStr);
-                        hasil.put("terlambatHari", String.valueOf(terlambat));
-                        hasil.put("dihitungSebagaiTamu", "true");
-                    }
-                }
-            }
-            return hasil;
+        try (var conn = koneksi.getConnection()) {
+            return kartuUntukPlat(conn, compact, java.time.LocalDate.now(java.time.ZoneId.of("Asia/Jakarta")), false);
         } catch (SQLException e) {
             throw new ValidationException("Tidak dapat memeriksa status kartu member.");
         }
+    }
+
+    private Map<String,String> kartuUntukPlat(Connection conn, String plat, java.time.LocalDate hari, boolean kunci)
+            throws SQLException, ValidationException {
+        // Batasi JOIN ke plat yang dicari agar kendaraan lain di kartu yang sama tidak ikut terbaca.
+        String sql = "SELECT m.id_member, m.nomor_kartu, m.nama_member, m.status_aktif, m.berlaku_mulai, m.berlaku_hingga, "
+                + "COALESCE(mk.jenis_kendaraan,m.jenis_kendaraan) AS jenis_kendaraan "
+                + "FROM member m LEFT JOIN member_kendaraan mk ON mk.id_member=m.id_member AND REPLACE(mk.plat_nomor,' ','')=? "
+                + "WHERE mk.id_member IS NOT NULL OR REPLACE(m.plat_nomor,' ','')=? "
+                + "ORDER BY m.berlaku_hingga DESC" + (kunci ? " FOR UPDATE" : "");
+        Map<String,String> hasil = new HashMap<>();
+        hasil.put("statusKartu","TIDAK_ADA");
+        hasil.put("dihitungSebagaiTamu","true");
+        hasil.put("terlambatHari","0");
+        try (var p = conn.prepareStatement(sql)) {
+            p.setString(1, plat);
+            p.setString(2, plat);
+            try (var rs = p.executeQuery()) {
+                while (rs.next()) {
+                    var akhir = rs.getDate("berlaku_hingga").toLocalDate();
+                    var mulai = rs.getDate("berlaku_mulai").toLocalDate();
+                    boolean aktif = "AKTIF".equals(rs.getString("status_aktif")) && !hari.isBefore(mulai) && !hari.isAfter(akhir);
+                    if (!aktif && hasil.containsKey("idMember")) continue;
+                    if ("AKTIF".equals(hasil.get("statusKartu"))) {
+                        throw new ValidationException("Plat terhubung ke beberapa kartu aktif. Periksa data member.");
+                    }
+                    long telat = Math.max(0, java.time.temporal.ChronoUnit.DAYS.between(akhir, hari));
+                    hasil.put("statusKartu", aktif ? "AKTIF" : telat > 0 ? "DIBLOKIR" : "NONAKTIF");
+                    hasil.put("idMember",rs.getString("id_member"));
+                    hasil.put("nomorKartu",rs.getString("nomor_kartu"));
+                    hasil.put("namaMember",rs.getString("nama_member"));
+                    hasil.put("jenisKendaraan",rs.getString("jenis_kendaraan"));
+                    hasil.put("berlakuHingga",akhir.toString());
+                    hasil.put("terlambatHari",Long.toString(telat));
+                    hasil.put("dihitungSebagaiTamu",Boolean.toString(!aktif));
+                }
+            }
+        }
+        return hasil;
     }
 
     public synchronized TransaksiParkir cariTransaksiAktifByPlat(String platNomor) {
@@ -213,7 +182,10 @@ public class OperasionalGateService {
         StringBuilder catatanFinal = new StringBuilder();
         Map<String, String> infoKartu = cariInfoKartuByPlat(platNorm);
         String statusKartu = infoKartu.getOrDefault("statusKartu", "TIDAK_ADA");
-        boolean kartuAktif = "AKTIF".equals(statusKartu) && jenisNorm.equals(infoKartu.get("jenisKendaraan"));
+        boolean kartuAktif = "AKTIF".equals(statusKartu);
+        if (kartuAktif && !jenisNorm.equals(infoKartu.get("jenisKendaraan"))) {
+            throw new ValidationException("Jenis kendaraan tidak sesuai dengan kartu member.");
+        }
         boolean kartuDiblokir = "DIBLOKIR".equals(statusKartu);
         boolean kartuNonaktif = "NONAKTIF".equals(statusKartu);
         if (kartuAktif) {
@@ -303,23 +275,24 @@ public class OperasionalGateService {
                         }
                     }
 
-                    // Kaitkan hanya satu kartu aktif (cek multi-kendaraan member_kendaraan).
-                    // Kartu yang telat diperpanjang / diblokir / nonaktif dihitung sebagai TAMU (id_member = NULL).
+                    var kartuMasuk = kartuUntukPlat(conn, compact, waktuSekarang.toLocalDate(), true);
+                    if (!infoKartu.equals(kartuMasuk)) {
+                        throw new ValidationException("Data kartu berubah. Periksa kembali kendaraan.");
+                    }
+                    if (kartuAktif) {
+                        try (var p = conn.prepareStatement("UPDATE transaksi_parkir SET id_member=? WHERE id_transaksi=?")) {
+                            p.setInt(1, Integer.parseInt(kartuMasuk.get("idMember")));
+                            p.setInt(2, idBaru);
+                            p.executeUpdate();
+                        }
+                    }
                     try (var p = conn.prepareStatement(
-                            "UPDATE transaksi_parkir SET id_member=("
-                                    + "SELECT IF(COUNT(DISTINCT m.id_member)=1,MIN(m.id_member),NULL) "
-                                    + "FROM member m LEFT JOIN member_kendaraan mk ON mk.id_member=m.id_member "
-                                    + "WHERE m.status_aktif='AKTIF' AND ? BETWEEN m.berlaku_mulai AND m.berlaku_hingga "
-                                    + "AND ((REPLACE(mk.plat_nomor,' ','')=? AND mk.jenis_kendaraan=?) "
-                                    + " OR (REPLACE(m.plat_nomor,' ','')=? AND m.jenis_kendaraan=?))"
-                                    + ") WHERE id_transaksi=?")) {
-                        p.setObject(1, waktuSekarang.toLocalDate());
-                        p.setString(2, compact);
+                            "INSERT INTO tarif_tiket(id_transaksi,status_kartu,per_jam,harian,bulanan,tiket_hilang,inap) "
+                            + "SELECT ?,?,per_jam,harian,bulanan,tiket_hilang,inap FROM tarif WHERE jenis_kendaraan=?")) {
+                        p.setInt(1, idBaru);
+                        p.setString(2, statusKartu);
                         p.setString(3, jenisNorm);
-                        p.setString(4, compact);
-                        p.setString(5, jenisNorm);
-                        p.setInt(6, idBaru);
-                        p.executeUpdate();
+                        if (p.executeUpdate()!=1) throw new ValidationException("Tarif tidak tersedia.");
                     }
                     String sqlUpdateSlot = "UPDATE slot_parkir SET status = 'TERISI', catatan = ? "
                             + "WHERE id_slot = ? AND status = 'TERSEDIA' AND kode_slot=? AND jenis_kendaraan=?";
@@ -342,6 +315,8 @@ public class OperasionalGateService {
                             waktuMasukStr, null, 0, 0, TransaksiParkir.STATUS_AKTIF,
                             petugas, null, potong(catatanFinal.toString(), 250), qrPayload
                     );
+                    tx.setMemberSaatMasuk(kartuAktif);
+                    if (kartuAktif) tx.setIdMember(Integer.parseInt(kartuMasuk.get("idMember")));
                     lengkapiInfoTransaksi(tx);
                     return tx;
                 } catch (Exception ex) {
@@ -363,15 +338,16 @@ public class OperasionalGateService {
     public synchronized ArrayList<TransaksiParkir> ambilTransaksi(String statusFilter, String kataKunci) {
         ArrayList<TransaksiParkir> semua = new ArrayList<>();
         if (koneksi.isModeDatabase()) {
-            String kueri = "SELECT id_transaksi, kode_tiket, plat_nomor, jenis_kendaraan, kode_slot, "
+            String kueri = "SELECT t.id_transaksi, t.id_member, kode_tiket, plat_nomor, jenis_kendaraan, kode_slot, "
+                    + "COALESCE(tt.status_kartu='AKTIF',t.id_member IS NOT NULL OR t.metode_bayar='GRATIS_MEMBER') AS member_masuk, "
                     + "waktu_masuk, waktu_keluar, durasi_menit, total_biaya, status_transaksi, "
                     + "petugas_masuk, petugas_keluar, catatan, qr_payload "
-                    + "FROM transaksi_parkir ORDER BY FIELD(status_transaksi, 'AKTIF', 'SELESAI'), id_transaksi DESC";
+                    + "FROM transaksi_parkir t LEFT JOIN tarif_tiket tt ON tt.id_transaksi=t.id_transaksi ORDER BY FIELD(status_transaksi, 'AKTIF', 'SELESAI'), t.id_transaksi DESC";
             try (Connection conn = koneksi.getConnection();
                  PreparedStatement ps = conn.prepareStatement(kueri);
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    semua.add(new TransaksiParkir(
+                    TransaksiParkir tx = new TransaksiParkir(
                             rs.getInt("id_transaksi"),
                             rs.getString("kode_tiket"),
                             rs.getString("plat_nomor"),
@@ -386,7 +362,10 @@ public class OperasionalGateService {
                             rs.getString("petugas_keluar"),
                             rs.getString("catatan"),
                             rs.getString("qr_payload")
-                    ));
+                    );
+                    tx.setMemberSaatMasuk(rs.getBoolean("member_masuk"));
+                    tx.setIdMember(rs.getInt("id_member"));
+                    semua.add(tx);
                 }
             } catch (SQLException ex) {
                 System.err.println("Eksepsi ambilTransaksi: " + ex.getMessage());

@@ -133,7 +133,6 @@ async function inisialisasi() {
     document.getElementById('userBadge').innerHTML =
         `<strong>${escapeHtml(currentUser.namaLengkap)}</strong> <span class="badge badge-${currentUser.role}">${currentUser.role}</span>`;
 
-    // Terapkan otorisasi menu berdasarkan role
     if (!currentUser.bolehKelolaAkun) {
         document.getElementById('btnTabAkun').classList.add('hidden');
     }
@@ -145,7 +144,6 @@ async function inisialisasi() {
     } else {
         document.getElementById('btnTabMemberSaya')?.classList.add('hidden');
         if (currentUser.role !== 'ADMIN') {
-            // Petugas hanya ubah status slot operasional, bukan CRUD master area/slot
             document.getElementById('panelFormAreaSlot').classList.add('hidden');
         }
     }
@@ -166,15 +164,12 @@ async function inisialisasi() {
         toggleExtraUserMember();
     }
 
-    // Auto-refresh dashboard monitoring setiap 5 detik
     setInterval(() => {
         if (!document.getElementById('tabDashboard').classList.contains('hidden')) {
             muatDashboard();
         }
     }, 5000);
 }
-
-// ==================== DASHBOARD MONITORING REAL-TIME ====================
 
 async function muatDashboard() {
     const res = await apiFetch('/api/dashboard');
@@ -198,14 +193,6 @@ async function muatDashboard() {
     document.getElementById('detailMobil').textContent =
         `Tersedia: ${c.tersedia} | Terisi: ${c.terisi} | Maintenance: ${c.maintenance}`;
 
-    document.getElementById('statPendapatan').textContent = formatRupiah(d.pendapatan.totalHariIni);
-    const rinciEl = document.getElementById('statPendapatanRinci');
-    if (rinciEl) {
-        rinciEl.textContent = `Parkir: ${formatRupiah(d.pendapatan.parkirHariIni || 0)} • Perpanjangan Member: ${formatRupiah(d.pendapatan.perpanjanganHariIni || 0)} (${d.pendapatan.jumlahPerpanjanganHariIni || 0} kartu)`;
-    }
-    document.getElementById('statTxSelesai').textContent = d.pendapatan.jumlahTransaksiSelesai;
-    document.getElementById('statTxAktif').textContent = d.pendapatan.jumlahTransaksiAktif;
-
     const tbody = document.getElementById('tabelTxAktif');
     if (d.transaksiAktif.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6">Tidak ada kendaraan aktif saat ini.</td></tr>';
@@ -222,9 +209,6 @@ async function muatDashboard() {
         `).join('');
     }
 }
-
-// ==================== MANAJEMEN AREA & SLOT ====================
-
 async function muatAreaDanSlot() {
     const res = await apiFetch('/api/areas');
     if (!res.sukses) return;
@@ -407,8 +391,6 @@ async function hapusSlot(idSlot) {
     await muatAreaDanSlot();
     await muatDashboard();
 }
-
-// ==================== MANAJEMEN AKUN (ADMIN) ====================
 
 let cachedUsers = [];
 

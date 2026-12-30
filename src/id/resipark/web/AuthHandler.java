@@ -16,10 +16,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Map;
 
-/**
- * HTTP Handler untuk fitur Autentikasi Multi-Role, Registrasi Mandiri (PETUGAS & MEMBER),
- * Persetujuan Pendaftaran Petugas oleh Admin, Manajemen Akun, serta Ubah Profil & Password.
- */
 public class AuthHandler extends BaseHandler {
     private final MemberService memberService;
 

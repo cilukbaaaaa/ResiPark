@@ -20,14 +20,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Service untuk Autentikasi Multi-Role (Admin, Petugas, Member),
- * Registrasi Mandiri (PETUGAS menunggu persetujuan Admin, MEMBER langsung aktif),
- * Pendaftaran langsung oleh Admin (PETUGAS & MEMBER langsung bisa login),
- * Persetujuan/Penolakan Petugas, Manajemen Akun, serta Ubah Profil & Password.
- *
- * Akun contoh memakai Raka sebagai satu-satunya admin.
- */
 public class AuthService implements OperasiCrud<Pengguna> {
     private final KoneksiDatabase koneksi;
     private final ArrayList<Pengguna> daftarPenggunaMemori;
@@ -49,9 +41,6 @@ public class AuthService implements OperasiCrud<Pengguna> {
         daftarPenggunaMemori.add(new Member(autoIdMemori++, "dina", "member123", "Dina Kusuma", "081200000003", true, "Unit A-0802"));
     }
 
-    /**
-     * Factory helper untuk membentuk objek subclass Admin/Petugas/Member sesuai role.
-     */
     public static Pengguna buatObjekPengguna(int id, String username, String password, String namaLengkap,
                                              String role, String noHp, boolean aktif, String infoKhusus)
             throws ValidationException {
@@ -93,11 +82,6 @@ public class AuthService implements OperasiCrud<Pengguna> {
         return token;
     }
 
-    /**
-     * Registrasi mandiri untuk publik (hanya PETUGAS dan MEMBER, TIDAK boleh ADMIN).
-     * - PETUGAS: status MENUNGGU & aktif = false (harus disetujui Admin dulu).
-     * - MEMBER : status DISETUJUI & aktif = true (langsung bisa login).
-     */
     public synchronized Pengguna registerMandiri(String username, String password, String namaLengkap,
                                                  String role, String noHp, String infoKhusus)
             throws ValidationException, DuplicateDataException {
@@ -297,11 +281,6 @@ public class AuthService implements OperasiCrud<Pengguna> {
         throw new DataNotFoundException("Pengguna dengan ID " + id + " tidak ditemukan.");
     }
 
-    /**
-     * Tambah akun baru oleh ADMIN:
-     * - Hanya boleh role PETUGAS atau MEMBER (akun ADMIN utama hanya 1: raka).
-     * - Otomatis DISETUJUI sehingga langsung bisa login tanpa registrasi mandiri.
-     */
     @Override
     public synchronized Pengguna tambah(Pengguna data) throws ValidationException, DuplicateDataException {
         if (data != null && Admin.ROLE_ADMIN.equalsIgnoreCase(data.getRole())) {

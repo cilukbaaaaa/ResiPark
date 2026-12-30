@@ -12,10 +12,6 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 
-/**
- * Service Dashboard Monitoring Real-Time.
- * Total pendapatan hari ini = pendapatan parkir + pendapatan perpanjangan kartu member.
- */
 public class DashboardService implements Monitorable {
     private final KoneksiDatabase koneksi;
     private final AreaSlotService areaSlotService;

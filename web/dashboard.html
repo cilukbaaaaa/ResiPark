@@ -57,8 +57,9 @@
         <div id="globalAlert" class="alert hidden"></div>
 <section id="tabTarif" class="hidden">
     <h2>Tarif parkir &amp; denda</h2>
-    <p>Durasi dibulatkan ke atas, minimal satu jam. Batas harian berlaku per 24 jam, bulanan per 30 hari dalam satu sesi parkir. Biaya perpanjangan kartu diatur di menu Member &amp; Kartu dan otomatis masuk ke Total Pendapatan. Nilai 0 menonaktifkan batas/denda tersebut.</p>
-    <p><strong>Kebijakan Member:</strong> Pemilik kartu member berstatus <strong>AKTIF</strong> (plat dan jenis kendaraan cocok) dapat keluar-masuk parkir secara <strong>GRATIS (Rp0)</strong> termasuk bebas biaya inap selama masa berlaku aktif. Jika kartu <strong>kedaluwarsa / tidak diperpanjang / nonaktif</strong>, kendaraan dikenakan <strong>tarif normal</strong>. Denda tiket hilang tetap dapat ditandai petugas saat keluar.</p>
+    <p>Tarif dan status member mengikuti waktu masuk. Perubahan tarif hanya berlaku untuk tiket baru.</p>
+    <p>Hitungan minimal satu jam, dibulatkan ke atas. Batas biaya berlaku per 24 jam dan per 30 hari. Isi 0 untuk menonaktifkan batas atau denda.</p>
+    <p>Member aktif bebas biaya parkir dan inap. Denda tiket hilang tetap berlaku. Biaya inap tamu dihitung setiap lewat tengah malam.</p>
     <div id="tarifPesan" role="status"></div>
     <div class="kas-grid" id="tarifDaftar"></div>
     <div class="card" id="tarifEditor" hidden>
@@ -157,7 +158,7 @@
     <div id="kasPesan" role="status"></div><div id="kasHasil" aria-live="polite"></div>
     <form id="kasBayar" hidden>
         <div id="kasInfoGratis" class="alert alert-success" hidden>
-            <strong>Kartu Member AKTIF — Parkir GRATIS (Rp0).</strong><br>
+            <strong>Member saat masuk. Total Rp0.</strong><br>
             Tidak perlu pembayaran. Centang verifikasi lalu keluarkan kendaraan.
         </div>
         <div id="kasWrapMetode">

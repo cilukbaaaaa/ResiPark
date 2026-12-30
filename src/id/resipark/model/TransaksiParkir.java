@@ -28,6 +28,14 @@ public class TransaksiParkir {
     private String lantai;
     private String zona;
     private boolean terdaftarPenghuni;
+    private boolean memberSaatMasuk;
+    private int idMember;
+
+    public int getIdMember() { return idMember; }
+    public void setIdMember(int id) { idMember = id; }
+
+    public boolean isMemberSaatMasuk() { return memberSaatMasuk; }
+    public void setMemberSaatMasuk(boolean aktif) { memberSaatMasuk = aktif; }
     private String namaPemilik;
     private String unitApartemen;
 

@@ -161,6 +161,8 @@ public class GateHandler extends BaseHandler {
                 + "\"petugasKeluar\":" + JsonUtil.quote(t.getPetugasKeluar()) + ","
                 + "\"catatan\":" + JsonUtil.quote(t.getCatatan()) + ","
                 + "\"qrPayload\":" + JsonUtil.quote(t.getQrPayload()) + ","
+                + "\"idMember\":" + t.getIdMember() + ","
+                + "\"memberSaatMasuk\":" + t.isMemberSaatMasuk() + ","
                 + "\"terdaftarPenghuni\":" + t.isTerdaftarPenghuni() + ","
                 + "\"namaPemilik\":" + JsonUtil.quote(t.getNamaPemilik()) + ","
                 + "\"unitApartemen\":" + JsonUtil.quote(t.getUnitApartemen())

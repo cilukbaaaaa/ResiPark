@@ -21,13 +21,10 @@ const kasir = (() => {
     }
 
     function labelStatusKartu(t){
-        if(t.memberAktif) return 'Aktif — GRATIS'+(t.berlakuHinggaKartu?' s.d. '+t.berlakuHinggaKartu:'');
-        if(t.statusKartuMember==='DIBLOKIR'||t.statusKartuMember==='KEDALUWARSA'){
-            const telat=Number(t.terlambatHari||0);
-            return 'DIBLOKIR — Telat perpanjang'+(telat>0?' '+telat+' hari':'')+' (Dihitung TAMU)';
-        }
-        if(t.statusKartuMember==='NONAKTIF') return 'Nonaktif / Diblokir (Dihitung TAMU)';
-        return 'Tamu / Non-Member (Tarif normal)';
+        if(t.memberAktif) return 'Member aktif';
+        if(t.statusKartuMember==='DIBLOKIR') return 'Tamu (kartu kedaluwarsa)';
+        if(t.statusKartuMember==='NONAKTIF') return 'Tamu (kartu tidak aktif)';
+        return 'Tamu';
     }
 
     function labelMetode(m){
@@ -49,9 +46,9 @@ const kasir = (() => {
             baris('Masuk',waktu(t.waktu_masuk))+baris(selesai?'Keluar':'Dihitung',waktu(selesai?t.waktu_keluar:t.dihitung))+
             baris('Durasi',durasi)+
             (selesai?'':baris('Jam setelah pembulatan',Math.max(1,Math.ceil(menit/60))+' jam'))+
-            (t.memberAktif!=null||t.statusKartuMember?baris('Kartu member',labelStatusKartu(t)):'')+'<hr>'+
+            (t.memberAktif!=null||t.statusKartuMember?baris('Status saat masuk',labelStatusKartu(t)):'')+'<hr>'+
             (t.dasar!=null?baris('Biaya parkir normal',rp(t.dasar))+
-            baris('Bebas biaya member aktif',Number(t.potongan)>0?'− '+rp(t.potongan):'Rp0')+
+            (Number(t.potongan)>0?baris('Potongan member','- '+rp(t.potongan)):'')+
             baris('Tiket hilang',rp(t.hilang))+baris('Inap'+(t.malam!=null?' ('+t.malam+' malam)':''),rp(t.inap)):'')+
             '<div class="kas-total">'+baris(selesai?'Total dibayar':'Total saat ini',gratis?'GRATIS (Rp0)':rp(t.total_biaya))+'</div>'+
             (selesai?baris('Metode',labelMetode(t.metode_bayar))+
@@ -60,10 +57,8 @@ const kasir = (() => {
               (t.petugas_keluar?baris('Petugas',t.petugas_keluar):'')+
               (t.referensi?.startsWith('SIM-')?'<p>Simulasi pembayaran. Tidak ada transfer uang.</p>':''):
               (t.memberAktif
-                ? '<p style="color:#166534;"><strong>Kartu member AKTIF.</strong> Bebas keluar-masuk GRATIS selama masa berlaku kartu aktif.'+(Number(t.hilang)>0?' Denda tiket hilang tetap berlaku.':'')+'</p>'
-                : (t.statusKartuMember==='DIBLOKIR'||t.statusKartuMember==='KEDALUWARSA'||t.statusKartuMember==='NONAKTIF'
-                    ? '<p style="color:#991b1b;"><strong>Kartu member '+esc(t.statusKartuMember)+'.</strong> Kartu tidak dapat digunakan karena telat perpanjang/nonaktif. Kendaraan <strong>dihitung sebagai TAMU</strong> dengan tarif normal.</p>'
-                    : (menit>1440?'<p>Parkir sudah melewati 24 jam. Durasi dihitung sejak kendaraan masuk. Batas biaya berlaku jika diaktifkan admin.</p>':'')))+
+                ? '<p>Parkir dan inap gratis.'+(Number(t.hilang)>0?' Tagihan hanya untuk tiket hilang.':'')+'</p>'
+                : '<p>Tarif tamu berlaku sesuai status saat masuk.</p>')+
               '<p>Status akhir dikonfirmasi ketika petugas memvalidasi keluar kendaraan.</p>')+'</article>';
     }
 
@@ -88,13 +83,10 @@ const kasir = (() => {
     function hasil(t){
         tagihan=t;
         const selesai=t.status_transaksi==='SELESAI';
-        // Identitas hanya untuk petugas, tidak ikut tercetak atau tampil di cek tiket publik.
-        let identitas = '';
-        if (!publik && !selesai) {
-            const tx = cachedGateTransactions.find(item => item.kodeTiket === t.kode_tiket);
-            identitas = memberGate.identitas(t.plat_nomor, t.jenis_kendaraan, t.memberAktif, tx?.terdaftarPenghuni);
-        }
-        el('kasHasil').innerHTML=identitas + rincian(t);
+        const tx = !publik && !selesai && cachedGateTransactions.find(item => item.kodeTiket === t.kode_tiket);
+        const pemilik = tx && memberGate.untukTiket(tx);
+        const identitas = pemilik ? baris('Member', pemilik.namaMember + ' / ' + pemilik.unitApartemen) : '';
+        el('kasHasil').innerHTML=identitas+rincian(t);
         if(selesai) el('kasHasil').append(tombolCetak(t));
         if(!publik){
             el('kasBayar').hidden=selesai;
@@ -189,6 +181,7 @@ const kasir = (() => {
         try{
             const t=await api('/api/gate/out',body);
             hasil(t);
+            el('kasHilang').checked=false;
             document.getElementById('eTicketResult')?.classList.add('hidden');
             el('kasPesan').textContent=gratis
                 ? 'Akses keluar GRATIS member tervalidasi. Slot '+t.kode_slot+' tersedia kembali.'
@@ -206,7 +199,12 @@ const kasir = (() => {
         f.reset();
         f.dataset.ubah=!!t;
         el('judulTarif').textContent=t?'Ubah tarif '+t.jenis_kendaraan.toLowerCase():'Tambah tarif';
-        f.elements.jenis_kendaraan.disabled=!!t;
+        const jenis=f.elements.jenis_kendaraan;
+        jenis.disabled=!!t;
+        for(const option of jenis.options){
+            option.disabled=!t && daftar.some(item=>item.jenis_kendaraan===option.value);
+        }
+        if(!t)f.elements.per_jam.value='';
         if(t)for(const [k,v] of Object.entries(t)){if(f.elements[k])f.elements[k].value=v;}
         else f.elements.jenis_kendaraan.value=['MOTOR','MOBIL'].find(j=>!daftar.some(x=>x.jenis_kendaraan===j))||'MOTOR';
         el('tarifEditor').hidden=!t&&daftar.length===2;
@@ -216,8 +214,8 @@ const kasir = (() => {
             daftar=await api('/api/tarif',null,'GET');
             el('tarifDaftar').innerHTML=daftar.map((t,i)=>'<div class="card"><h3>'+esc(t.jenis_kendaraan)+'</h3>'+
                 Object.keys(label).map(k=>baris(label[k],t[k]===0?'Nonaktif':rp(t[k]))).join('')+
-                baris('Member kartu aktif','GRATIS (100%)')+
-                baris('Member kedaluwarsa/nonaktif','Tarif normal')+
+                baris('Member aktif','Gratis parkir dan inap')+
+                baris('Kartu tidak aktif','Tarif tamu')+
                 '<div class="kas-aksi"><button class="btn" data-ubah="'+i+'">Ubah</button><button class="btn btn-danger" data-hapus="'+i+'">Hapus</button></div></div>').join('');
             edit(null);
         }catch(e){el('tarifPesan').textContent=e.message}
@@ -272,6 +270,7 @@ const kasir = (() => {
         el('kasTunai').oninput=kembali;
         el('kasBayar').onsubmit=bayar;
         el('kasHilang').onchange=()=>cari();
+        el('gateOutQuery').addEventListener('input',()=>{el('kasHilang').checked=false});
     }
     const f=el(publik?'formPublik':'formGateOutLookup');
     f.onsubmit=e=>{e.preventDefault();cari()};

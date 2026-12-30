@@ -28,15 +28,15 @@ const memberGate = (() => {
             hariIni = new Date().toLocaleDateString('sv-SE', {timeZone:'Asia/Jakarta'});
             kartu = [];
             res.data.items.forEach(item => {
-                const {idPengguna, namaMember, unitApartemen, platNomor, jenisKendaraan, nomorKartu, statusEfektif, berlakuMulai, berlakuHingga, daftarKendaraan} = item;
+                const {idMember, idPengguna, namaMember, unitApartemen, platNomor, jenisKendaraan, nomorKartu, statusEfektif, berlakuMulai, berlakuHingga, daftarKendaraan} = item;
                 const listK = (Array.isArray(daftarKendaraan) && daftarKendaraan.length > 0)
                     ? daftarKendaraan
                     : (platNomor && platNomor !== '-' ? [{platNomor, jenisKendaraan}] : []);
                 if (listK.length === 0) {
-                    kartu.push({idPengguna, namaMember, unitApartemen, platNomor, jenisKendaraan, nomorKartu, statusEfektif, berlakuMulai, berlakuHingga});
+                    kartu.push({idMember, idPengguna, namaMember, unitApartemen, platNomor, jenisKendaraan, nomorKartu, statusEfektif, berlakuMulai, berlakuHingga});
                 } else {
                     listK.forEach(k => {
-                        kartu.push({idPengguna, namaMember, unitApartemen, platNomor: k.platNomor, jenisKendaraan: k.jenisKendaraan, nomorKartu, statusEfektif, berlakuMulai, berlakuHingga});
+                        kartu.push({idMember, idPengguna, namaMember, unitApartemen, platNomor: k.platNomor, jenisKendaraan: k.jenisKendaraan, nomorKartu, statusEfektif, berlakuMulai, berlakuHingga});
                     });
                 }
             });
@@ -56,7 +56,7 @@ const memberGate = (() => {
 
     function identitas(plat, jenis, aktif, penghuni = false) {
         const m = cocok(plat, jenis);
-        const label = aktif ? 'Member aktif · GRATIS' : m ? 'Diblokir · Dihitung Tamu' : penghuni ? 'Penghuni' : 'Tamu';
+        const label = aktif ? 'Member aktif' : m ? 'Kartu tidak aktif' : penghuni ? 'Penghuni' : 'Tamu';
         const info = m ? [m.namaMember, m.unitApartemen, m.nomorKartu].map(escapeHtml).join(' · ') :
             aktif ? 'Kartu sesuai kendaraan' : penghuni ? 'Tanpa kartu aktif' : 'Tarif normal';
         return '<div class="gate-identitas"><span class="badge ' +
@@ -79,7 +79,7 @@ const memberGate = (() => {
             if (q && !kolom.some(nilai => rapikan(nilai).includes(q))) return;
             const detail = [m.unitApartemen, m.platNomor, m.jenisKendaraan].map(escapeHtml).join(' · ');
             const ket = tx ? 'Slot ' + escapeHtml(tx.kodeSlot) : escapeHtml(m.nomorKartu);
-            const teks = terkunci ? 'Sedang parkir' : status(m);
+            const teks = terkunci ? 'Sedang parkir' : keluar ? (tx.memberSaatMasuk ? 'Member saat masuk' : 'Tarif tamu') : status(m);
             const warna = terkunci ? 'NONAKTIF' : teks === 'Aktif' ? 'TERSEDIA' : teks === 'Diblokir' ? 'DIBLOKIR' : 'INSIDEN';
             baris.push(`<button type="button" class="gate-hasil" data-index="${i}" ${terkunci ? 'disabled' : ''}>
                 <span><b>${escapeHtml(m.namaMember)}</b><small>${detail}</small></span>
@@ -112,10 +112,19 @@ const memberGate = (() => {
             if (!dialog.open || id !== sesi) return;
             if (!berhasil || !res.sukses) throw new Error();
             const parkir = new Map(res.data.map(tx => [rapikan(tx.platNomor), tx]));
-            pilihan = kartu.filter(m => rapikan(m.platNomor)).map(m => {
-                const tx = parkir.get(rapikan(m.platNomor));
-                return {m, tx, terkunci: !keluar && !!tx};
-            }).filter(({m,tx}) => !keluar || tx?.jenisKendaraan === m.jenisKendaraan);
+            if (keluar) {
+                pilihan = res.data.filter(tx => tx.memberSaatMasuk).flatMap(tx => {
+                    const pemilik = untukTiket(tx);
+                    if (!pemilik) return [];
+                    const m = {...pemilik, platNomor: tx.platNomor, jenisKendaraan: tx.jenisKendaraan};
+                    return [{m, tx, terkunci:false}];
+                });
+            } else {
+                pilihan = kartu.filter(m => rapikan(m.platNomor)).map(m => {
+                    const tx = parkir.get(rapikan(m.platNomor));
+                    return {m, tx, terkunci:!!tx};
+                });
+            }
             pilihan.sort((a,b) => Number(a.terkunci) - Number(b.terkunci) ||
                 Number(status(b.m) === 'Aktif') - Number(status(a.m) === 'Aktif') ||
                 a.m.namaMember.localeCompare(b.m.namaMember, 'id'));
@@ -162,7 +171,10 @@ const memberGate = (() => {
         const hasil = kartu.filter(m => m.idPengguna === id);
         return hasil.length === 1 ? hasil[0] : null;
     }
-    return {muat, cocok, identitas, status, kartuAkun};
+    function untukTiket(tx) {
+        return tx.memberSaatMasuk && kartu.find(m => m.idMember === tx.idMember);
+    }
+    return {muat, cocok, identitas, status, kartuAkun, untukTiket};
 })();
 
 function perbaruiOpsiSlotGateIn() {
@@ -259,14 +271,13 @@ async function simulasiScanGateIn() {
     msgs.unshift(memberGate.identitas(d.platNomor, jenis.value, d.statusKartuMember === 'AKTIF' && !!d.jenisKartuAktif, d.terdaftarPenghuni));
     if (d.statusKartuMember === 'AKTIF' && d.jenisKartuAktif) {
         if (alertClass === 'alert-info') alertClass = 'alert-success';
-        msgs.push(`<strong>Kartu Member AKTIF (${escapeHtml(d.nomorKartuMember)}):</strong> Parkir <strong>GRATIS</strong> selama masa berlaku aktif s.d. <strong>${escapeHtml(d.berlakuHinggaMember)}</strong> (${escapeHtml(d.jenisKartuAktif)}).`);
+        msgs.push('Kartu berlaku sampai ' + escapeHtml(d.berlakuHinggaMember) + '. Parkir dan inap gratis.');
     } else if (d.statusKartuMember === 'DIBLOKIR' || d.statusKartuMember === 'KEDALUWARSA') {
         alertClass = 'alert-error';
-        const telat = Number(d.terlambatHari || 0);
-        msgs.push(`<strong>KARTU MEMBER DIBLOKIR (${escapeHtml(d.nomorKartuMember)}):</strong> Telat memperpanjang${telat > 0 ? ` <strong>${telat} hari</strong>` : ''} (habis <strong>${escapeHtml(d.berlakuHinggaMember)}</strong>). Kartu tidak dapat digunakan dan kendaraan <strong>DIHITUNG SEBAGAI TAMU (tarif normal)</strong> sampai diperpanjang.`);
+        msgs.push('Kartu kedaluwarsa pada ' + escapeHtml(d.berlakuHinggaMember) + '. Berlaku tarif tamu.');
     } else if (d.statusKartuMember === 'NONAKTIF') {
         if (alertClass !== 'alert-error') alertClass = 'alert-warning';
-        msgs.push(`<strong>KARTU MEMBER NONAKTIF (${escapeHtml(d.nomorKartuMember)}):</strong> Kartu sedang diblokir/nonaktif. Kendaraan <strong>DIHITUNG SEBAGAI TAMU (tarif normal)</strong>.`);
+        msgs.push('Kartu tidak aktif. Berlaku tarif tamu.');
     } else if (memberGate.cocok(d.platNomor, jenis.value)) {
         if (alertClass !== 'alert-error') alertClass = 'alert-warning';
         msgs.push('Kartu aktif belum terverifikasi. Periksa data di Member &amp; Kartu.');
@@ -339,10 +350,9 @@ function resetFormGateIn() {
 
 function bangunHtmlETicket(tx, isModal = false) {
     const qrSvg = window.ResiParkQR ? window.ResiParkQR.createSvg(tx.qrPayload?.startsWith('RESIPARK|') ? tx.qrPayload : tx.kodeTiket, 148) : '';
-    const member = tx.statusTransaksi === 'AKTIF' && memberGate.cocok(tx.platNomor, tx.jenisKendaraan);
-    const statusLabel = member ? 'Kendaraan member (' + escapeHtml(member.namaMember) + ' · ' + escapeHtml(member.unitApartemen) + ')' : tx.terdaftarPenghuni
-        ? `Penghuni (${escapeHtml(tx.namaPemilik)} - ${escapeHtml(tx.unitApartemen)})`
-        : (tx.catatan?.startsWith('Member apartemen') ? 'Member apartemen' : 'Tamu umum');
+    const pemilik = memberGate.untukTiket(tx);
+    const statusLabel = pemilik ? 'Member (' + escapeHtml(pemilik.namaMember) + ' / ' + escapeHtml(pemilik.unitApartemen) + ')'
+        : tx.memberSaatMasuk ? 'Member saat masuk' : 'Tamu';
 
     return `
         <div class="ticket-layout">
@@ -433,16 +443,14 @@ async function muatTransaksiGate() {
 
     tbody.innerHTML = cachedGateTransactions.map(tx => {
         const isAktif = tx.statusTransaksi === 'AKTIF';
-        const member = isAktif && memberGate.cocok(tx.platNomor, tx.jenisKendaraan);
-        const statusKartu = member && memberGate.status(member);
-        const perluDitinjau = isAktif && tx.durasiMenit > 1440 && statusKartu !== 'Aktif';
+        const perluDitinjau = isAktif && tx.durasiMenit > 1440 && !tx.memberSaatMasuk;
         const overstayBadge = perluDitinjau
             ? ' <span class="badge badge-MENGINAP_LAMA">&gt;24 jam</span>' : '';
-        const pemilikSub = member
-            ? `<div class="muted"><span class="badge ${statusKartu === 'Aktif' ? 'badge-TERSEDIA' : 'badge-INSIDEN'}">Member · ${statusKartu}</span> ${escapeHtml(member.namaMember)} · ${escapeHtml(member.unitApartemen)}</div>`
-            : tx.terdaftarPenghuni
-            ? `<div class="muted">${escapeHtml(tx.namaPemilik)} (${escapeHtml(tx.unitApartemen)})</div>`
-            : (tx.catatan?.startsWith('Member apartemen') ? '<div class="muted">Member apartemen</div>' : '<div class="muted"><span class="badge badge-IZIN_KHUSUS">Tamu</span></div>');
+        const pemilik = memberGate.untukTiket(tx);
+        const namaUnit = pemilik ? escapeHtml(pemilik.namaMember) + ' / ' + escapeHtml(pemilik.unitApartemen) : '';
+        const pemilikSub = tx.memberSaatMasuk
+            ? '<div class="muted"><span class="badge badge-TERSEDIA">Member</span> ' + namaUnit + '</div>'
+            : '<div class="muted"><span class="badge badge-IZIN_KHUSUS">Tamu</span></div>';
 
         return `
             <tr>

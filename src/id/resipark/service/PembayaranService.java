@@ -3,7 +3,6 @@ package id.resipark.service;
 import id.resipark.config.KoneksiDatabase;
 import id.resipark.exception.ValidationException;
 import java.io.IOException;
-import java.nio.file.*;
 import java.sql.*;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
@@ -21,25 +20,110 @@ public final class PembayaranService {
         if (!db.isModeDatabase()) return;
         try (Connection c=db.getConnection(); Statement s=c.createStatement()) {
             boolean awal = satu(c, "SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='tarif'")==null;
-            boolean extAwal = satu(c, "SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='perpanjangan_member'")==null;
             boolean gratisMember = satu(c, "SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='transaksi_parkir' AND column_name='metode_bayar' AND column_type LIKE '%GRATIS_MEMBER%'")!=null;
-            String file=Files.readString(Path.of("database","1resipark.sql"));
-            String start="-- Operasional ResiPark";
-            int i=file.indexOf(start);
-            int j=file.indexOf("-- Akhir operasional ResiPark",i);
-            if(i<0 || j<0) throw new IOException("Bagian SQL operasional tidak ditemukan");
-            for(String q:file.substring(file.indexOf('\n',i),j).split(";")){
-                q=q.trim();
-                if(q.startsWith("CREATE TABLE IF NOT EXISTS") ||
-                   (awal && q.startsWith("INSERT IGNORE INTO tarif(")) ||
-                   q.startsWith("INSERT IGNORE INTO tarif_tiket ") ||
-                   q.startsWith("INSERT IGNORE INTO member_kendaraan") ||
-                   (extAwal && q.startsWith("INSERT INTO perpanjangan_member")) ||
-                   (!gratisMember && q.startsWith("ALTER TABLE transaksi_parkir MODIFY metode_bayar"))) s.execute(q);
+
+            s.execute("CREATE TABLE IF NOT EXISTS tarif ("
+                    + "jenis_kendaraan ENUM('MOTOR','MOBIL') NOT NULL,"
+                    + "per_jam INT(10) UNSIGNED NOT NULL,"
+                    + "harian INT(10) UNSIGNED NOT NULL DEFAULT 0,"
+                    + "bulanan INT(10) UNSIGNED NOT NULL DEFAULT 0,"
+                    + "diskon_member INT(10) UNSIGNED NOT NULL DEFAULT 0,"
+                    + "tiket_hilang INT(10) UNSIGNED NOT NULL DEFAULT 0,"
+                    + "inap INT(10) UNSIGNED NOT NULL DEFAULT 0,"
+                    + "PRIMARY KEY (jenis_kendaraan),"
+                    + "CHECK (per_jam > 0 AND diskon_member <= 100)"
+                    + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            if (awal) {
+                s.execute("INSERT IGNORE INTO tarif(jenis_kendaraan,per_jam,harian,bulanan,diskon_member,tiket_hilang,inap) VALUES "
+                        + "('MOTOR',3000,0,0,100,0,0),('MOBIL',5000,0,0,100,0,0)");
+            } else {
+                String tarifCollation = Objects.toString(
+                        satu(c, "SELECT TABLE_COLLATION AS col FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='tarif'").get("col"),
+                        "");
+                if (!"utf8mb4_unicode_ci".equalsIgnoreCase(tarifCollation)) {
+                    s.execute("ALTER TABLE tarif CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+                }
             }
+            s.execute("CREATE TABLE IF NOT EXISTS pembayaran ("
+                    + "id_transaksi INT(11) NOT NULL,"
+                    + "dasar BIGINT(20) NOT NULL,"
+                    + "potongan BIGINT(20) NOT NULL,"
+                    + "hilang BIGINT(20) NOT NULL,"
+                    + "inap BIGINT(20) NOT NULL,"
+                    + "diterima BIGINT(20) NOT NULL,"
+                    + "referensi VARCHAR(64) NOT NULL,"
+                    + "divalidasi_oleh VARCHAR(100) NOT NULL,"
+                    + "waktu_validasi DATETIME NOT NULL,"
+                    + "PRIMARY KEY (id_transaksi),"
+                    + "CONSTRAINT fk_bayar_transaksi FOREIGN KEY (id_transaksi) REFERENCES transaksi_parkir (id_transaksi)"
+                    + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            s.execute("CREATE TABLE IF NOT EXISTS tarif_tiket ("
+                    + "id_transaksi INT(11) NOT NULL,"
+                    + "status_kartu ENUM('AKTIF','DIBLOKIR','NONAKTIF','TIDAK_ADA') NOT NULL DEFAULT 'TIDAK_ADA',"
+                    + "per_jam INT(10) UNSIGNED NOT NULL,"
+                    + "harian INT(10) UNSIGNED NOT NULL DEFAULT 0,"
+                    + "bulanan INT(10) UNSIGNED NOT NULL DEFAULT 0,"
+                    + "tiket_hilang INT(10) UNSIGNED NOT NULL DEFAULT 0,"
+                    + "inap INT(10) UNSIGNED NOT NULL DEFAULT 0,"
+                    + "PRIMARY KEY (id_transaksi),"
+                    + "CONSTRAINT fk_tarif_tiket_tx FOREIGN KEY (id_transaksi) REFERENCES transaksi_parkir (id_transaksi) ON DELETE CASCADE ON UPDATE CASCADE"
+                    + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            s.execute("CREATE TABLE IF NOT EXISTS member_kendaraan ("
+                    + "id_member_kendaraan INT(11) NOT NULL AUTO_INCREMENT,"
+                    + "id_member INT(11) NOT NULL,"
+                    + "plat_nomor VARCHAR(20) NOT NULL,"
+                    + "jenis_kendaraan ENUM('MOTOR','MOBIL') NOT NULL DEFAULT 'MOTOR',"
+                    + "keterangan VARCHAR(120) DEFAULT '-',"
+                    + "dibuat_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,"
+                    + "PRIMARY KEY (id_member_kendaraan),"
+                    + "UNIQUE KEY uq_mk_member_plat (id_member, plat_nomor),"
+                    + "KEY idx_mk_plat (plat_nomor),"
+                    + "CONSTRAINT fk_mk_member FOREIGN KEY (id_member) REFERENCES member (id_member) ON DELETE CASCADE ON UPDATE CASCADE"
+                    + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            s.execute("CREATE TABLE IF NOT EXISTS perpanjangan_member ("
+                    + "id_perpanjangan INT(11) NOT NULL AUTO_INCREMENT,"
+                    + "id_member INT(11) NOT NULL,"
+                    + "jumlah_bulan INT(11) NOT NULL,"
+                    + "tarif_per_bulan DOUBLE NOT NULL,"
+                    + "total_biaya DOUBLE NOT NULL,"
+                    + "metode_bayar ENUM('TUNAI','QRIS','TRANSFER','DEBIT') NOT NULL DEFAULT 'TUNAI',"
+                    + "berlaku_mulai_baru DATE NOT NULL,"
+                    + "berlaku_hingga_lama DATE DEFAULT NULL,"
+                    + "berlaku_hingga_baru DATE NOT NULL,"
+                    + "referensi VARCHAR(60) NOT NULL,"
+                    + "keterangan VARCHAR(255) DEFAULT '-',"
+                    + "dicatat_oleh VARCHAR(100) DEFAULT '-',"
+                    + "waktu_perpanjangan DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"
+                    + "PRIMARY KEY (id_perpanjangan),"
+                    + "KEY fk_ext_member (id_member),"
+                    + "CONSTRAINT fk_ext_member FOREIGN KEY (id_member) REFERENCES member (id_member) ON DELETE CASCADE ON UPDATE CASCADE"
+                    + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            if (!gratisMember) {
+                s.execute("ALTER TABLE transaksi_parkir MODIFY metode_bayar "
+                        + "ENUM('TUNAI','QRIS','TRANSFER','SALDO_MEMBER','DEBIT','GRATIS_MEMBER') NOT NULL DEFAULT 'TUNAI'");
+            }
+
             // Sinkronkan status kartu yang telat diperpanjang -> KEDALUWARSA (diblokir).
+            LocalDate hariIni = LocalDate.now(WIB);
             tulis(c, "UPDATE member SET status_aktif='KEDALUWARSA' WHERE status_aktif='AKTIF' AND berlaku_hingga < ?",
-                    LocalDate.now(WIB));
+                    hariIni);
+
+            // Backfill kendaraan utama member & snapshot tarif untuk tiket aktif yang belum tercatat.
+            s.execute("INSERT IGNORE INTO member_kendaraan (id_member, plat_nomor, jenis_kendaraan, keterangan) "
+                    + "SELECT id_member, plat_nomor, jenis_kendaraan, 'Kendaraan utama' "
+                    + "FROM member WHERE plat_nomor IS NOT NULL AND TRIM(plat_nomor) NOT IN ('', '-')");
+            tulis(c, "INSERT IGNORE INTO tarif_tiket (id_transaksi, status_kartu, per_jam, harian, bulanan, tiket_hilang, inap) "
+                    + "SELECT t.id_transaksi, "
+                    + "CASE "
+                    + "  WHEN m.id_member IS NOT NULL AND m.status_aktif='AKTIF' AND ? BETWEEN m.berlaku_mulai AND m.berlaku_hingga THEN 'AKTIF' "
+                    + "  WHEN m.id_member IS NOT NULL AND m.berlaku_hingga < ? THEN 'DIBLOKIR' "
+                    + "  WHEN m.id_member IS NOT NULL THEN 'NONAKTIF' "
+                    + "  ELSE 'TIDAK_ADA' "
+                    + "END, r.per_jam, r.harian, r.bulanan, r.tiket_hilang, r.inap "
+                    + "FROM transaksi_parkir t "
+                    + "JOIN tarif r ON r.jenis_kendaraan = t.jenis_kendaraan "
+                    + "LEFT JOIN member m ON m.id_member = t.id_member "
+                    + "WHERE t.status_transaksi = 'AKTIF'", hariIni, hariIni);
         }
     }
 

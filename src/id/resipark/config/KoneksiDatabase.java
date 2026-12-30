@@ -15,7 +15,7 @@ import javax.sql.DataSource;
  * - Jika MariaDB/driver belum tersedia, layanan tetap berjalan memakai mode fallback ArrayList (in-memory).
  */
 public class KoneksiDatabase {
-    private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/resipark?serverTimezone=Asia/Jakarta";
+    private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/resipark2?serverTimezone=Asia/Jakarta";
     private static final String DEFAULT_USER = "root";
     private static final String DEFAULT_PASSWORD = "";
 

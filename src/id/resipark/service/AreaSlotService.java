@@ -15,17 +15,6 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collections;
 
-/**
- * Service untuk Manajemen Area (PARKING_AREA), Manajemen Slot (SLOT_PARKIR),
- * serta fitur Cari Slot Real-Time per lantai/zona.
- *
- * Menerapkan:
- * - Modul 2: ArrayList, perulangan for, percabangan if-else
- * - Modul 4: Agregasi ParkingArea dengan daftar SlotParkir
- * - Modul 5: Custom Exception (ValidationException, DuplicateDataException, DataNotFoundException)
- * - Modul 7: Comparable (Collections.sort slot) & Comparator (OrderByNamaArea)
- * - Modul 8: JDBC PreparedStatement & ResultSet + fallback ArrayList
- */
 public class AreaSlotService {
     private final KoneksiDatabase koneksi;
     private final ArrayList<ParkingArea> daftarAreaMemori;
@@ -81,8 +70,6 @@ public class AreaSlotService {
             daftarSlotMemori.add(new SlotParkir(autoIdSlot++, b2.getIdArea(), kode, SlotParkir.JENIS_MOBIL, status, catatan));
         }
     }
-
-    // ==================== CRUD PARKING_AREA ====================
 
     public synchronized ArrayList<ParkingArea> ambilSemuaAreaDenganSlot() {
         ArrayList<ParkingArea> areas = ambilSemuaAreaTanpaSlot();
@@ -265,8 +252,6 @@ public class AreaSlotService {
         daftarSlotMemori.removeIf(s -> s.getIdArea() == idArea);
         daftarAreaMemori.removeIf(a -> a.getIdArea() == idArea);
     }
-
-    // ==================== CRUD SLOT_PARKIR ====================
 
     public synchronized ArrayList<SlotParkir> ambilSemuaSlot() {
         ArrayList<SlotParkir> hasil = new ArrayList<>();
@@ -514,8 +499,6 @@ public class AreaSlotService {
         }
         return hasil;
     }
-
-    // ==================== VALIDASI & NORMALISASI ====================
 
     private void validasiArea(ParkingArea area) throws ValidationException {
         if (area == null) {

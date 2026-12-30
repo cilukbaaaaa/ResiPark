@@ -1,10 +1,5 @@
 package id.resipark.model;
 
-/**
- * POJO read-only untuk menampilkan daftar transaksi aktif dan ringkasan
- * pendapatan hari ini pada Dashboard Monitoring Real-Time (Anggota 1).
- * Menerapkan Modul 3 (Kelas, Constructor, Enkapsulasi).
- */
 public class TransaksiAktif {
     private int idTransaksi;
     private String kodeTiket;
